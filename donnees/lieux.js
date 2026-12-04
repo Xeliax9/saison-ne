@@ -18,7 +18,7 @@ const TYPES_LIEUX = {
 
 const LIEUX = [
   { id: 'marche-neuchatel', nom: 'Marché de Neuchâtel', type: 'marche', localite: 'Neuchâtel', adresse: 'Place des Halles, 2000 Neuchâtel', lat: 46.9900, lon: 6.9296,
-    horaires: 'Mardi, jeudi et samedi, 7 h – 13 h', jours: [2, 4, 6], heures: [7, 13],
+    horaires: 'Mardi et samedi, 7 h – 13 h', jours: [2, 6], heures: [7, 13],
     produits: 'Fruits et légumes, fromages, poissons du lac, viande, œufs, miel, pain', site: 'https://www.marche-neuchatel.ch' },
   { id: 'marche-chaux-de-fonds', nom: 'Marché de La Chaux-de-Fonds', type: 'marche', localite: 'La Chaux-de-Fonds', adresse: 'Place du Marché, 2300 La Chaux-de-Fonds', lat: 47.1012, lon: 6.8300,
     horaires: 'Mercredi et samedi matin, env. 6 h – 12 h', jours: [3, 6], heures: [6, 12],
@@ -29,7 +29,7 @@ const LIEUX = [
   { id: 'trois-rods', nom: 'Ferme de Trois-Rods', type: 'ferme', localite: 'Boudry', adresse: 'Route de Trois-Rods 42, 2017 Boudry', lat: 46.9574, lon: 6.8280,
     horaires: 'Self-service tous les jours, 8 h – 20 h', jours: [0, 1, 2, 3, 4, 5, 6],
     produits: 'Légumes, fruits, viande, produits laitiers, pain, miel, farine', site: 'https://fermedetroisrods.ch' },
-  { id: 'domaine-des-gorges', nom: 'Domaine des Gorges', type: 'panier', localite: 'Boudry', adresse: 'Chemin des Clées 1, 2017 Boudry', lat: 46.9512, lon: 6.8330,
+  { id: 'domaine-des-gorges', nom: 'Domaine des Gorges', type: 'panier', localite: 'Boudry', adresse: 'Chemin des Clés, 2017 Boudry', lat: 46.9512, lon: 6.8330,
     horaires: 'Paniers de légumes tous les 15 jours, à retirer sur place. Self-service : se renseigner',
     produits: 'Légumes et fruits', site: 'https://domainedesgorges.ch' },
   { id: 'biosem', nom: 'Biosem', type: 'ferme', localite: 'Chambrelien (Rochefort)', adresse: 'Le Burkli 83, 2019 Chambrelien', lat: 46.9708, lon: 6.8150,
@@ -47,7 +47,7 @@ const LIEUX = [
   { id: 'ferme-des-tourbieres', nom: 'Ferme des Tourbières', type: 'ferme', localite: 'Brot-Plamboz', adresse: 'Le Joratel 2, 2318 Brot-Plamboz', lat: 46.9880, lon: 6.7440,
     horaires: 'Marché à la ferme tous les jours, 7 h – 20 h', jours: [0, 1, 2, 3, 4, 5, 6],
     produits: 'Fromage, viande séchée, pâtes, lentilles, farine, œufs, jus de pomme', site: 'https://fermedestourbieres.ch' },
-  { id: 'aubier', nom: "L'Aubier", type: 'epicerie', localite: 'Montézillon (Rochefort)', adresse: 'Les Murailles 5, 2205 Montézillon', lat: 46.9925, lon: 6.8455,
+  { id: 'aubier', nom: "L'Aubier", type: 'epicerie', localite: 'Montézillon (Rochefort)', adresse: 'Les Murailles 5, 2037 Montézillon', lat: 46.9925, lon: 6.8455,
     horaires: 'Boutique de la ferme, horaires sur le site',
     produits: 'Fromage, pain, lait et produits de la ferme', site: 'https://aubier.ch' },
   { id: 'rage-de-vert', nom: 'Rage de Vert', type: 'panier', localite: 'Thielle-Wavre (La Tène)', adresse: 'Closel-Bourbon 3, 2075 Thielle-Wavre', lat: 47.0222, lon: 7.0235,
@@ -56,7 +56,7 @@ const LIEUX = [
   { id: 'chez-mamie', nom: 'Chez Mamie', type: 'epicerie', localite: 'Corcelles (Neuchâtel)', adresse: 'Avenue Soguel 10C, 2035 Corcelles', lat: 46.9885, lon: 6.8765,
     horaires: 'Épicerie en vrac, horaires sur le site',
     produits: 'Produits bio et régionaux en vrac', site: 'https://chezmamie-biovrac.ch' },
-  { id: 'cellier-des-fees', nom: 'Le Cellier des Fées', type: 'epicerie', localite: 'Fleurier (Val-de-Travers)', adresse: 'Fleurier', lat: 46.9022, lon: 6.5825,
+  { id: 'cellier-des-fees', nom: 'Le Cellier des Fées', type: 'epicerie', localite: 'Fleurier (Val-de-Travers)', adresse: "Rue de l'Hôpital 9, 2114 Fleurier", lat: 46.9022, lon: 6.5825,
     horaires: 'Épicerie coopérative, se renseigner',
     produits: 'Produits locaux en vrac', site: null },
   { id: 'gout-et-region', nom: 'Goût & Région', type: 'epicerie', localite: 'Noiraigue (Val-de-Travers)', adresse: 'Gare de Noiraigue, 2103 Noiraigue', lat: 46.9566, lon: 6.7255,
@@ -64,7 +64,7 @@ const LIEUX = [
     produits: 'Produits du Val-de-Travers : fromages, charcuterie, miel, sirops', site: null },
   { id: 'esprit-d-ici', nom: "Esprit d'ici", type: 'enligne', localite: 'Tout le canton', adresse: null, lat: null, lon: null,
     horaires: 'Commande en ligne, livraison à domicile dans le canton',
-    produits: 'Produits de producteurs locaux', site: 'https://espritdici.ch' },
+    produits: 'Produits de producteurs locaux', site: null },
 ];
 
 /* Villes affichées sur la carte (GeoNames) */
