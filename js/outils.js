@@ -81,9 +81,9 @@ function lumi(hex) {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 const contraste = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-const L_INK = lumi('#10343C');
+const L_INK = lumi('#1F3A2B');
 /** Encre ou blanc : on garde la couleur de texte qui contraste le plus */
-const texteSur = hex => contraste(lumi(hex), L_INK) >= contraste(lumi(hex), 1) ? '#10343C' : '#FFFFFF';
+const texteSur = hex => contraste(lumi(hex), L_INK) >= contraste(lumi(hex), 1) ? '#1F3A2B' : '#FFFFFF';
 const estClair = hex => lumi(hex) > 0.45;
 
 const deMois = m => (/^[aeiouyéèâêîôû]/i.test(MOIS[m - 1]) ? 'd’' : 'de ') + MOIS[m - 1];

@@ -55,29 +55,15 @@ function ajusterTitre() {
 let sens = 1;   // 1 = mois suivant, -1 = mois précédent
 function animerTitre(nouveau, premierAffichage) {
   const t = $('#month-title');
-  if (REDUCE || !t.animate) { t.textContent = nouveau; ajusterTitre(); return; }
-  const entrer = () => t.animate(
-    premierAffichage
-      ? [{ fontVariationSettings: "'wdth' 62", opacity: 0.2, letterSpacing: '.02em' }, { fontVariationSettings: "'wdth' 125", opacity: 1, letterSpacing: '-.045em' }]
-      : [{ fontVariationSettings: "'wdth' 62", opacity: 0, transform: `translateX(${sens * 60}px)` }, { fontVariationSettings: "'wdth' 125", opacity: 1, transform: 'none' }],
-    { duration: premierAffichage ? 1000 : 480, easing: 'cubic-bezier(.2,.9,.25,1)' });
-  if (premierAffichage) { t.textContent = nouveau; ajusterTitre(); entrer(); return; }
-  const sortie = t.animate([{ fontVariationSettings: "'wdth' 125", opacity: 1, transform: 'none' }, { fontVariationSettings: "'wdth' 62", opacity: 0, transform: `translateX(${-sens * 60}px)` }],
-    { duration: 180, easing: 'ease-in', fill: 'forwards' });
-  sortie.onfinish = () => { t.textContent = nouveau; sortie.cancel(); ajusterTitre(); entrer(); };
+  t.textContent = nouveau; ajusterTitre();
+  // simple fondu quand on change de mois (plus d'animation de largeur)
+  if (!premierAffichage && !REDUCE && t.animate) t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
 }
 
 let dernierCompte = 0;
 /** Fait défiler un nombre jusqu'à sa nouvelle valeur */
 function compter(node, de, a) {
-  if (REDUCE || de === a) { node.textContent = a; return; }
-  const t0 = performance.now(), d = 650;
-  const pas = now => {
-    const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
-    node.textContent = Math.round(de + (a - de) * e);
-    if (k < 1) requestAnimationFrame(pas);
-  };
-  requestAnimationFrame(pas);
+  node.textContent = a;   // le nombre ne défile plus
 }
 
 function renderChipsCategories() {
@@ -105,7 +91,7 @@ function renderAccroche() {
     fort,
     `${n === 1 ? ' est' : ' sont'} de saison en ${MOIS[state.mois - 1]}`,
     garde ? `, dont ${garde} de garde. ` : '. ',
-    'Touchez un produit pour voir sa saison et quoi en cuisiner.'
+    'Cliquez sur un produit pour voir sa saison et des recettes.'
   );
 }
 
@@ -121,10 +107,7 @@ function autocollant(p, m) {
 }
 
 function ecraser(node, ensuite) {
-  if (REDUCE || !node.animate) { ensuite(); return; }
-  node.animate([{ transform: getComputedStyle(node).transform }, { transform: 'scale(.86, .8) rotate(0deg)' }, { transform: 'scale(1.08) rotate(0deg)' }, { transform: 'none' }],
-    { duration: 260, easing: 'ease-out' });
-  setTimeout(ensuite, 140);
+  ensuite();   // plus d'effet « écrasé » au clic
 }
 
 let animPlanche = null;
@@ -134,23 +117,8 @@ function renderPlanche(anime) {
   const construire = () => {
     sheet.replaceChildren(...(liste.length ? liste.map(p => autocollant(p, state.mois))
       : [h('p', { class: 'sheet-empty' }, `Pas de ${CATEGORIES[state.cat].nom.toLowerCase()} suisses en ${MOIS[state.mois - 1]}. Essayez une autre catégorie.`)]));
-    if (anime && !REDUCE && sheet.animate) {
-      [...sheet.children].forEach((node, i) => {
-        const r = parseFloat(node.style.getPropertyValue('--r')) || 0;
-        node.animate([
-          { opacity: 0, transform: `translateY(-16px) rotate(${(r * 4).toFixed(1)}deg) scale(1.18)` },
-          { opacity: 1, transform: `rotate(${r}deg) scale(1)` },
-        ], { duration: 420, delay: Math.min(i * 14, 520), easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
-      });
-    }
   };
-  const anciens = [...sheet.children];
-  if (!anime || REDUCE || !anciens.length || !sheet.animate) { construire(); return; }
-  if (animPlanche) animPlanche.forEach(a => a.cancel());
-  animPlanche = anciens.map((node, i) => node.animate(
-    [{ opacity: 1 }, { opacity: 0, transform: 'translateY(10px) scale(.9)' }],
-    { duration: 150, delay: Math.min(i * 3, 120), easing: 'ease-in', fill: 'forwards' }));
-  Promise.all(animPlanche.map(a => a.finished.catch(() => null))).then(() => { animPlanche = null; construire(); });
+  construire();   // plus d'entrée en cascade des étiquettes
 }
 
 /** Trois grands produits du mois qui flottent à droite du titre */
@@ -167,15 +135,10 @@ function renderVedettes(anime) {
     box.replaceChildren(...choix.map((p, k) => {
       const b = h('button', { type: 'button', class: 'vedette v' + k, 'aria-label': 'Voir la fiche : ' + p.nom, style: `--fond:${ILLUS.nuance(p.c, 0.55)}`, onclick: ev => ouvrirFiche(p.id, ev.currentTarget) },
         illu(p), h('span', { class: 'vedette-nom' }, p.nom));
-      if (anime && !REDUCE && b.animate) b.animate([{ opacity: 0, transform: 'translateY(40px) scale(.5) rotate(-20deg)' }, { opacity: 1, transform: 'none' }],
-        { duration: 700, delay: 140 + k * 110, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' });
       return b;
     }));
   };
-  const anciens = [...box.children];
-  if (!anime || REDUCE || !anciens.length || !box.animate) { remplir(); return; }
-  Promise.all(anciens.map((n, k) => n.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-30px) scale(.6) rotate(15deg)' }],
-    { duration: 220, delay: k * 40, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => null))).then(remplir);
+  remplir();   // plus d'entrée animée des vedettes
 }
 
 function renderRail() {
@@ -192,12 +155,10 @@ function placerPastille(anime) {
   const pos = { x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight };
   Object.assign(pill.style, { width: pos.w + 'px', height: pos.h + 'px', transform: `translate(${pos.x}px, ${pos.y}px)` });
   if (anime && pastillePos && !REDUCE && pill.animate) {
-    const dx = pastillePos.x - pos.x, dy = pastillePos.y - pos.y;
     pill.animate([
       { transform: `translate(${pastillePos.x}px, ${pastillePos.y}px)`, width: pastillePos.w + 'px' },
-      { transform: `translate(${pos.x - dx * 0.08}px, ${pos.y - dy * 0.08}px) scaleX(1.25)`, width: pos.w + 'px', offset: 0.7 },
       { transform: `translate(${pos.x}px, ${pos.y}px)`, width: pos.w + 'px' },
-    ], { duration: 520, easing: 'cubic-bezier(.3,1.2,.4,1)' });
+    ], { duration: 220, easing: 'ease-out' });
   }
   pastillePos = pos;
 }

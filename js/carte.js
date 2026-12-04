@@ -47,7 +47,7 @@ function positionsPins(lieux) {
 function renderCarte() {
   const lieux = tousLesLieux();
   const svg = s('svg', { viewBox: MAP.viewBox, class: 'map', role: 'group', 'aria-label': 'Carte du canton de Neuchâtel avec les lieux de vente' },
-    s('rect', { width: MAP.w, height: MAP.h, fill: '#F1F5F3' }),
+    s('rect', { width: MAP.w, height: MAP.h, fill: '#FFFDF7' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
     s('path', { class: 'canton', d: MAP.canton }),
     s('path', { class: 'communes', d: MAP.communes }),
@@ -99,24 +99,10 @@ function renderCarte() {
     svg.insertBefore(g, pins);
   }
   $('#map').replaceChildren(svg);
-  if (carteVue && !REDUCE) {
-    const on = svg.querySelector('.pin.on circle.core');
-    if (on) {
-      const onde = s('circle', { class: 'onde', r: 8 });
-      on.parentNode.insertBefore(onde, on);
-    }
-  }
 }
 let carteVue = false;
-function tomberEpingles() {
-  if (REDUCE) return;
-  document.querySelectorAll('#map .pin').forEach((g, i) => {
-    g.firstChild.parentNode.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: i * 45, fill: 'backwards' });
-    g.querySelectorAll('circle').forEach(ci => ci.animate(
-      [{ transform: 'translateY(-40px)' }, { transform: 'translateY(3px)', offset: 0.7 }, { transform: 'none' }],
-      { duration: 560, delay: i * 45, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' }));
-  });
-}
+/** Les épingles ne « tombent » plus (animation retirée pour un site plus calme) */
+function tomberEpingles() {}
 
 function choisirLieu(id, depuisCarte) {
   state.lieuActif = state.lieuActif === id && !depuisCarte ? null : id;
