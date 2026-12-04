@@ -45,7 +45,7 @@ function renderRecette(transition) {
     h('h4', null, 'Préparation'),
     h('ol', { class: 'steps' }, r.etapes.map(t => h('li', null, h('button', { type: 'button', class: 'step', 'aria-pressed': 'false', onclick: ev => cocher(ev.currentTarget) }, h('span', null, t))))),
     h('p', { class: 'note' }, 'Cliquez sur une étape pour la barrer quand elle est faite.'),
-    h('div', { class: 'tip' }, h('strong', null, 'Astuce. '), r.astuce),
+    h('div', { class: 'tip' }, 'Conseil : ' + r.astuce),
     h('p', { style: 'margin:16px 0 0' }, h('a', { href: '#ou-acheter' }, 'Où trouver ces produits près de chez vous')));
 
   const autres = liste.filter(x => x.id !== r.id);
