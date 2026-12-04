@@ -58,7 +58,11 @@ function renderCalendrier(changementMois) {
   }
   table.tHead.replaceChildren(h('tr', null,
     h('th', { scope: 'col' }, 'Produit'),
-    MOIS_COURT.map((m, i) => h('th', { scope: 'col', abbr: MOIS[i], class: i + 1 === state.mois ? 'col-now' : null }, m))));
+    // Abréviation à l'écran (initiale sur téléphone), nom complet pour les lecteurs d'écran
+    MOIS_COURT.map((m, i) => h('th', { scope: 'col', abbr: MOIS[i], class: i + 1 === state.mois ? 'col-now' : null },
+      h('span', { class: 'm3', 'aria-hidden': 'true' }, m),
+      h('span', { class: 'm1', 'aria-hidden': 'true' }, m[0].toUpperCase()),
+      h('span', { class: 'visually-hidden' }, MOIS[i])))));
 
   const q = normalise(state.calRecherche.trim());
   const groupes = [];
