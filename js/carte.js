@@ -9,6 +9,9 @@ const projeter = (lat, lon) => [(lon - MAP.proj.lon0) * MAP.proj.k * MAP.proj.s,
 
 const SOURCE_LIEUX = 'Infos relevées le 6 novembre 2026 (loisirs.ch, sites des producteurs). À confirmer avec le lieu.';
 
+/** « 2,3 km », « 12 km », « moins de 1 km » */
+const kmTexte = km => km < 1 ? 'moins de 1 km' : (km < 10 ? (Math.round(km * 10) / 10) : Math.round(km)).toString().replace('.', ',') + ' km';
+
 /** Distance à vol d'oiseau en km */
 function distanceKm(a, b) {
   const R = 6371, rad = x => x * Math.PI / 180;
@@ -165,7 +168,12 @@ function positionsPins(lieux) {
 
 function renderCarte() {
   const lieux = tousLesLieux();
-  const svg = s('svg', { viewBox: MAP.viewBox, class: 'map', role: 'group', 'aria-label': 'Carte du canton de Neuchâtel avec les lieux de vente' },
+  const c = pointDepart();
+  const nbVisibles = lieux.filter(l => l.lat && (state.typeLieu === 'tout' || state.typeLieu === l.type)).length;
+  const svg = s('svg', {
+    viewBox: MAP.viewBox, class: 'map', role: 'group',
+    'aria-label': `Carte du canton de Neuchâtel : ${nbVisibles} lieu${nbVisibles > 1 ? 'x' : ''} de vente. Chaque point ouvre le lieu dans la liste.`,
+  },
     s('rect', { width: MAP.w, height: MAP.h, fill: '#F1F5F3' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
     s('path', { class: 'canton', d: MAP.canton }),
@@ -181,21 +189,24 @@ function renderCarte() {
     svg.append(s('circle', { class: 'ville-dot', cx: x, cy: y, r: v.rang === 1 ? 3.5 : 2.5 }));
     svg.append(s('text', { class: 'ville' + (v.rang === 1 ? '' : ' r2'), x: x + v.dx, y: y + v.dy, 'text-anchor': v.ancre, text: v.nom }));
   });
-  const c = pointDepart();
   const [mx, my] = c ? projeter(c.lat, c.lon) : [0, 0];
   const surCarte = c && mx > 0 && mx < MAP.w && my > 0 && my < MAP.h;   // une position hors du canton n'est pas dessinée
   if (surCarte) {
     svg.append(s('g', { class: 'moi', transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)})` },
       s('circle', { r: 16, class: 'moi-halo' }), s('circle', { r: 5, class: 'moi-core' }),
-      s('text', { x: 0, y: 32, 'text-anchor': 'middle', text: c.ici ? 'Vous' : c.nom })));
+      s('text', { x: 0, y: 32, 'text-anchor': 'middle', text: c.ici ? 'Vous' : c.nom, 'aria-hidden': 'true' })));
   }
   const pins = s('g', { class: 'pins' });
   positionsPins(lieux).forEach(({ l, x, y }) => {
     const visible = state.typeLieu === 'tout' || state.typeLieu === l.type;
+    const km = c ? ', à ' + kmTexte(distanceKm([c.lat, c.lon], [l.lat, l.lon])) : '';
+    // nom accessible : « Marché de Neuchâtel, marché, Neuchâtel, à 2,3 km » ; les points filtrés sont cachés aux lecteurs d'écran
     const g = s('g', {
       class: 'pin' + (state.lieuActif === l.id ? ' on' : '') + (visible ? '' : ' dim'), transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
-      tabindex: visible ? '0' : '-1', role: 'button', 'aria-label': `${l.nom}, ${l.localite}`, 'data-id': l.id,
+      tabindex: visible ? '0' : '-1', role: 'button', 'aria-pressed': String(state.lieuActif === l.id), 'aria-hidden': visible ? null : 'true',
+      'aria-label': `${l.nom}, ${TYPES_LIEUX[l.type].un.toLowerCase()}, ${l.localite}${km}`, 'data-id': l.id,
     },
+      s('circle', { class: 'cible', r: 22 }),     // zone de clic plus grande que le point (doigts)
       s('circle', { class: 'halo', r: 13 }),
       s('circle', { class: 'core', r: 8, fill: TYPES_LIEUX[l.type].c }),
       s('text', { x: x > MAP.w * 0.72 ? -14 : 14, y: 5, 'text-anchor': x > MAP.w * 0.72 ? 'end' : 'start', text: l.nom }));
@@ -219,6 +230,7 @@ function renderCarte() {
     svg.insertBefore(g, pins);
   }
   $('#map').replaceChildren(svg);
+  brancherSynchro();
   if (carteVue && !REDUCE) {
     const on = svg.querySelector('.pin.on circle.core');
     if (on) {
@@ -228,6 +240,28 @@ function renderCarte() {
   }
 }
 let carteVue = false;
+
+/* Survol ou focus d'un lieu dans la liste → son point s'allume sur la carte, et inversement */
+let synchroBranchee = false;
+function brancherSynchro() {
+  if (synchroBranchee) return;
+  synchroBranchee = true;
+  const marquer = (id, on) => {
+    if (!id) return;
+    document.querySelector(`#map .pin[data-id="${CSS.escape(id)}"]`)?.classList.toggle('survol', on);
+    document.getElementById('lieu-' + id)?.classList.toggle('survol', on);
+  };
+  const suivre = (conteneur, idDe) => {
+    let actuel = null;
+    const poser = id => { marquer(actuel, false); actuel = id; marquer(id, true); };
+    conteneur.addEventListener('mouseover', ev => poser(idDe(ev.target)));
+    conteneur.addEventListener('mouseleave', () => poser(null));
+    conteneur.addEventListener('focusin', ev => poser(idDe(ev.target)));
+    conteneur.addEventListener('focusout', ev => { if (!conteneur.contains(ev.relatedTarget)) poser(null); });
+  };
+  suivre($('#place-list'), el => el.closest('.place')?.id.replace(/^lieu-/, '') || null);
+  suivre($('#map'), el => el.closest('.pin:not(.dim)')?.dataset.id || null);
+}
 function tomberEpingles() {
   if (REDUCE) return;
   document.querySelectorAll('#map .pin').forEach((g, i) => {
@@ -283,8 +317,9 @@ function renderListeLieux() {
     const t = TYPES_LIEUX[l.type];
     const itin = l.adresse ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
     return h('li', { class: 'place' + (state.lieuActif === l.id ? ' on' : ''), id: 'lieu-' + l.id },
-      h('h3', null, l.lat ? h('button', { type: 'button', 'aria-pressed': String(state.lieuActif === l.id), onclick: () => choisirLieu(l.id, false) }, l.nom) : l.nom),
-      h('div', { class: 'where' }, h('span', { class: 'type', style: `--c:${t.c}` }, h('i'), t.un), h('span', null, l.localite), l.km !== null && l.km !== undefined ? h('span', null, `à ${l.km < 1 ? 'moins de 1' : Math.round(l.km)} km`) : null, badgeJour(l)),
+      h('h3', null, l.lat ? h('button', { type: 'button', 'aria-pressed': String(state.lieuActif === l.id), onclick: () => choisirLieu(l.id, false) },
+        l.nom, h('span', { class: 'visually-hidden' }, ', montrer sur la carte')) : l.nom),
+      h('div', { class: 'where' }, h('span', { class: 'type', style: `--c:${t.c}` }, h('i'), t.un), h('span', null, l.localite), l.km !== null && l.km !== undefined ? h('span', null, 'à ' + kmTexte(l.km)) : null, badgeJour(l)),
       l.horaires ? h('p', null, l.horaires) : null,
       l.produits ? h('p', { style: 'color:var(--ink-soft)' }, l.produits) : null,
       h('div', { class: 'links' },

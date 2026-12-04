@@ -256,23 +256,27 @@ table.cal { border-collapse: separate; border-spacing: 0; width: 100%; min-width
 .map .ville.r2 { font-size: 11.5px; font-weight: 600; fill: var(--ink-soft); }
 .map .ville-dot { fill: var(--ink); }
 .map .eau { font-size: 15px; font-style: italic; font-weight: 500; fill: #2C6A7B; letter-spacing: .04em; pointer-events: none; }
-.map .pays { font-size: 13px; font-weight: 600; fill: #7D9196; letter-spacing: .06em; font-variation-settings: 'wdth' 110; pointer-events: none; }
+.map .pays { font-size: 13px; font-weight: 600; fill: #55696E; letter-spacing: .06em; font-variation-settings: 'wdth' 110; pointer-events: none; }
 .pin { cursor: pointer; }
+.pin circle.cible { fill: transparent; }
+.pin.dim { pointer-events: none; }
 .pin circle.halo { fill: #fff; opacity: .9; }
 .pin circle.core { stroke: #fff; stroke-width: 2.5; transition: r .15s; }
-.pin:hover circle.core, .pin.on circle.core { r: 11; }
+.pin:hover circle.core, .pin.survol circle.core, .pin.on circle.core { r: 11; }
 .pin.dim { opacity: .25; }
 .pin text { font-size: 13px; font-weight: 750; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; opacity: 0; transition: opacity .15s; font-variation-settings: 'wdth' 88; }
-.pin.on text, .pin:hover text { opacity: 1; }
+.pin.on text, .pin:hover text, .pin.survol text, .pin:focus-visible text { opacity: 1; }
 .pin:focus-visible { outline: none; }
 .pin:focus-visible circle.core { stroke: var(--ink); stroke-width: 3; }
+.pin:focus-visible circle.halo, .pin.survol circle.halo { stroke: var(--ink); stroke-width: 2.5; opacity: 1; }
+.place.survol:not(.on) { background: linear-gradient(90deg, var(--mist), transparent 85%); border-radius: 10px; }
 .map-note { font-size: 13px; color: var(--ink-soft); padding: 10px 14px; border-top: 1px solid var(--line); background: var(--paper); margin: 0; }
 
 .place-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
 .place { padding: 18px 4px 18px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 90px; }
 .place.on { background: linear-gradient(90deg, rgba(237, 190, 82, .3), transparent 80%); padding-left: 12px; border-radius: 10px; }
 .place h3 { font-size: 21px; font-weight: 750; font-variation-settings: 'wdth' 100; letter-spacing: -.01em; }
-.place h3 button { all: unset; cursor: pointer; }
+.place h3 button { all: unset; cursor: pointer; display: inline-block; padding: 6px 0; margin: -6px 0; }
 .place h3 button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .place h3 button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
 .place .where { font-size: 15px; color: var(--ink-soft); margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
