@@ -17,15 +17,6 @@ function animerAuPassage() {
   document.querySelectorAll('.block-head').forEach(b => obs.observe(b));
 }
 
-function suivreProgression() {
-  const barre = $('#progress');
-  const maj = () => {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    barre.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
-  };
-  addEventListener('scroll', maj, { passive: true }); addEventListener('resize', maj); maj();
-}
-
 function suivreSections() {
   if (!('IntersectionObserver' in window)) return;
   const liens = [...document.querySelectorAll('.nav a')];
@@ -62,7 +53,7 @@ function demarrer() {
   renderSemaine(); renderChipsCategories(); renderAccroche(); renderPlanche(true); renderVedettes(true); renderRail();
   renderRecette(); renderChipsCalendrier(); renderCalendrier();
   renderChipsLieux(); renderCarte(); renderListeLieux();
-  brancherDialogs(); brancherCommune(); suivreSections(); animerAuPassage(); suivreProgression();
+  brancherDialogs(); brancherCommune(); suivreSections(); animerAuPassage();
   requestAnimationFrame(() => placerPastille(false));
   addEventListener('resize', () => placerPastille(false));
 

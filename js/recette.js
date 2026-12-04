@@ -59,7 +59,7 @@ function renderRecette(transition) {
   const remplir = () => box.replaceChildren(titre, ingredients, etapes, plus);
   if (transition && !REDUCE && box.firstChild && box.animate) {
     box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).onfinish = function () {
-      remplir(); this.cancel(); box.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      remplir(); this.cancel(); box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
     };
   } else remplir();
 }
@@ -67,6 +67,4 @@ function renderRecette(transition) {
 function cocher(btn) {
   const fait = btn.getAttribute('aria-pressed') !== 'true';
   btn.setAttribute('aria-pressed', String(fait));
-  const li = btn.closest('li');
-  if (!REDUCE && li.animate) li.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
 }

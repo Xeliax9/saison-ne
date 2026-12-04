@@ -13,18 +13,8 @@ function renderChipsCalendrier() {
 }
 
 let calVu = false;
-function pousserBarres(seulementColonne) {
-  if (REDUCE) return;
-  const lignes = [...document.querySelectorAll('#cal tbody tr[data-id]')];
-  lignes.forEach((tr, i) => {
-    const barres = seulementColonne ? tr.querySelectorAll('td.col-now .c') : tr.querySelectorAll('.c');
-    barres.forEach(b => {
-      const col = b.parentElement.cellIndex;
-      b.animate([{ transform: 'scaleX(0)', opacity: 0.3 }, { transform: 'scaleX(1)', opacity: 1 }],
-        { duration: seulementColonne ? 380 : 520, delay: seulementColonne ? Math.min(i * 8, 300) : Math.min(i * 10, 500) + col * 22, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-    });
-  });
-}
+/** Les barres ne « poussent » plus (animation retirée pour un site plus calme) */
+function pousserBarres() {}
 
 function renderCalendrier(changementMois) {
   const table = $('#cal');
