@@ -10,7 +10,8 @@ Lu automatiquement par Claude Code au début de chaque session. Le tenir à jour
 
 ## Règles techniques
 - HTML/CSS/JS simples, **pas de framework, pas d'étape de compilation** : `index.html` doit s'ouvrir par double-clic.
-- Scripts classiques (pas de modules ES), chargés dans l'ordre de `index.html` : données d'abord, puis `js/outils.js` → `accueil.js` → `recette.js` → `calendrier.js` → `fiche.js` → `carte.js` → `app.js`. Ils partagent la portée globale.
+- Scripts classiques (pas de modules ES), chargés dans l'ordre de `index.html` : données d'abord, puis `js/outils.js` → `accueil.js` → `recette.js` → `calendrier.js` → `fiche.js` → `carte.js` → `menu.js` → `app.js`. Ils partagent la portée globale.
+- Navigation : un seul menu des sections (`#menu`, js/menu.js). À 1100 px et plus il est fixe à gauche et le contenu est décalé de `--rail` ; en dessous, il devient un tiroir ouvert par le bouton « Menu » de la barre du haut. La section en cours est suivie par `suivreSections()` (app.js).
 - Les données restent en `.js` (pas de CSV/JSON chargés par fetch, qui casseraient l'ouverture par double-clic).
 - Police : Archivo (Google Fonts, axe de largeur 62–125). Couleurs : encre #10343C, jaune #EDBE52, vert #2E7D46, brume #EEF3F1.
 - Animations actives par défaut (beaucoup de PC Windows coupent les « effets d'animation », ce qui désactivait tout). Bouton « Animations » en bas de page pour les couper (classe `calme` sur `<html>`).
