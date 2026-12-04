@@ -210,5 +210,5 @@ function setMois(m) {
   state.recetteId = null;
   animerTitre(MOIS[m - 1], false);
   renderSemaine(); renderChipsCategories(); renderAccroche(); renderPlanche(true); renderVedettes(true); renderRail(); placerPastille(true);
-  renderRecette(true); renderCalendrier(true);
+  renderRecette(true); if (bas.cal) renderCalendrier(true);
 }
