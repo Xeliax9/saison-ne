@@ -107,6 +107,11 @@
         </label>
         <div class="chips" id="cal-chips" role="group" aria-label="Filtrer le calendrier"></div>
       </div>
+      <ul class="cal-legende" aria-label="Légende du calendrier">
+        <li><span class="case" aria-hidden="true"><span class="c f deb fin"></span></span><span><strong>Frais</strong> : récolté ce mois-ci en Suisse</span></li>
+        <li><span class="case" aria-hidden="true"><span class="c s deb fin"></span></span><span><strong>De garde</strong> : récolté plus tôt, conservé en Suisse (ex. pommes, carottes)</span></li>
+        <li><span class="case vide" aria-hidden="true"></span><span><strong>Importé</strong> seulement : pas de production suisse ce mois</span></li>
+      </ul>
       <div class="cal-scroll">
         <table class="cal" id="cal">
           <caption class="visually-hidden">Calendrier des saisons des fruits et légumes suisses</caption>
@@ -115,10 +120,6 @@
         </table>
       </div>
       <div class="cal-foot">
-        <div class="legend">
-          <span><i aria-hidden="true"></i>Récolté en Suisse</span>
-          <span><i class="s" aria-hidden="true"></i>De garde (stock suisse)</span>
-        </div>
         <span>Légumes, salades, herbes : <a href="https://www.gemuese.ch/fr/calendrier-des-saisons">gemuese.ch</a>. Fruits : périodes indicatives.</span>
       </div>
     </div>
