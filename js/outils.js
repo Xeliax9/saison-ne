@@ -56,10 +56,13 @@ function illu(p, cls) {
     img.alt = ''; img.decoding = 'async';
     const cadrage = typeof CREDITS !== 'undefined' && CREDITS[p.id] && CREDITS[p.id].cadrage;
     if (cadrage) img.style.objectPosition = cadrage;   // ex. '50% 80%' : le produit est en bas de la photo
-    if (cls === 'ill-fiche' || typeof VIGNETTES === 'undefined' || !VIGNETTES) img.src = grande;
+    // Petites pastilles (autocollants, calendrier, ingrédients) : vignette légère de 240 px,
+    // chargée seulement à l'approche de l'écran. Vedettes et fiche : la grande photo.
+    const petite = cls === 'ill-sticker' || cls === 'ill-row' || cls === 'ill-ing';
+    if (petite) { img.width = img.height = 240; img.loading = 'lazy'; }
+    else if (cls !== 'ill-fiche') { img.width = img.height = 560; }
+    if (!petite || typeof VIGNETTES === 'undefined' || !VIGNETTES) img.src = grande;
     else {
-      // Petites pastilles : vignette légère (photos/petites/), la grande photo en secours
-      img.loading = 'lazy';
       img.onerror = () => { img.onerror = null; img.src = grande; };
       img.src = 'photos/petites/' + p.id + '.jpg';
     }

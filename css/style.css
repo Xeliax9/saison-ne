@@ -643,8 +643,9 @@ html.calme *, html.calme *::before, html.calme *::after { transition-duration: .
 .anim-toggle[aria-pressed="true"] i::after { transform: translateX(12px); }
 
 /* Photos réelles (remplacent le dessin quand elles existent) */
-.ill.photo { border-radius: 50%; overflow: hidden; background: #fff; padding: 0; }
+.ill.photo { position: relative; vertical-align: middle; border-radius: 50%; overflow: hidden; background: #fff; padding: 0; }
 .ill.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ill.photo > img { position: absolute; inset: 0; }
 .fiche-tete:has(.photo) { height: auto; aspect-ratio: 3 / 2; }  /* bandeau 3:2 : on coupe moins la photo */
 .ill-fiche.photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; filter: none; z-index: 0; }
 

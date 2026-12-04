@@ -9,8 +9,8 @@ function animerAuPassage() {
   const obs = new IntersectionObserver(entries => entries.forEach(en => {
     if (!en.isIntersecting) return;
     obs.unobserve(en.target);
-    if (en.target.id === 'cal') { calVu = true; pousserBarres(false); }
-    if (en.target.id === 'map') { carteVue = true; tomberEpingles(); }
+    if (en.target.id === 'cal') { construireCalendrier(); calVu = true; pousserBarres(false); }
+    if (en.target.id === 'map') { construireLieux(); carteVue = true; tomberEpingles(); }
     if (en.target.classList.contains('block-head')) en.target.classList.add('vu');
   }), { threshold: 0.2 });
   obs.observe($('#cal')); obs.observe($('#map'));
@@ -46,15 +46,54 @@ function brancherBoutonAnim() {
   });
 }
 
+/* Le bas de page (calendrier : ~1 000 cases ; carte et lieux) est construit après le haut,
+   pour que le premier affichage soit immédiat. */
+const bas = { cal: false, lieux: false };
+function construireCalendrier() {
+  if (bas.cal) return; bas.cal = true;
+  renderChipsCalendrier(); renderCalendrier();
+}
+function construireLieux() {
+  if (bas.lieux) return; bas.lieux = true;
+  renderChipsLieux(); brancherCommune(); renderCarte(); renderListeLieux();
+}
+function construireBas() { construireCalendrier(); construireLieux(); }
+
+function preparerBas() {
+  // Lien vers une section (#calendrier, #ou-acheter…) : tout construire avant le saut
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest && ev.target.closest('a[href^="#"]');
+    if (a) construireBas();
+  }, true);
+  if (location.hash) {
+    // Adresse avec #section : le navigateur a sauté avant que le contenu au-dessus soit construit
+    construireBas();
+    const cible = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (cible) requestAnimationFrame(() => cible.scrollIntoView({ behavior: 'instant' }));
+    return;
+  }
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(entries => entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      obs.unobserve(en.target);
+      if (en.target.id === 'calendrier') construireCalendrier(); else construireLieux();
+    }), { rootMargin: '900px 0px' });
+    obs.observe($('#calendrier')); obs.observe($('#ou-acheter'));
+  }
+  const libre = (fn, delai) => setTimeout(() => 'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : fn(), delai);
+  libre(construireCalendrier, 250);
+  libre(construireLieux, 500);
+}
+
 function demarrer() {
   document.documentElement.classList.toggle('anim', !REDUCE);
   document.documentElement.classList.toggle('calme', REDUCE);
   brancherBoutonAnim();
   animerTitre(MOIS[state.mois - 1], true);
   renderSemaine(); renderChipsCategories(); renderAccroche(); renderPlanche(true); renderVedettes(true); renderRail();
-  renderRecette(); renderChipsCalendrier(); renderCalendrier();
-  renderChipsLieux(); renderCarte(); renderListeLieux();
-  brancherDialogs(); brancherCommune(); brancherMenu(); suivreSections(); animerAuPassage();
+  renderRecette();
+  brancherDialogs(); brancherMenu(); suivreSections(); animerAuPassage();
+  preparerBas();
   requestAnimationFrame(() => placerPastille(false));
   addEventListener('resize', () => placerPastille(false));
 
@@ -66,7 +105,10 @@ function demarrer() {
   let attente;
   $('#cal-search').addEventListener('input', ev => {
     clearTimeout(attente);
-    attente = setTimeout(() => { state.calRecherche = ev.target.value; renderCalendrier(); }, 120);
+    attente = setTimeout(() => {
+      state.calRecherche = ev.target.value;
+      if (!bas.cal) construireCalendrier(); else renderCalendrier();
+    }, 120);
   });
 
 }

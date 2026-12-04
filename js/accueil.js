@@ -58,9 +58,19 @@ function ajusterTitre() {
 let sens = 1;   // 1 = mois suivant, -1 = mois précédent
 function animerTitre(nouveau, premierAffichage) {
   const t = $('#month-title');
-  t.textContent = nouveau; ajusterTitre();
+  t.textContent = nouveau;
+  if (premierAffichage) {
+    // Attend la police Archivo (0,7 s max) pour éviter le saut de taille au chargement
+    t.style.opacity = '0';
+    const police = document.fonts && document.fonts.load
+      ? document.fonts.load('900 100px Archivo', nouveau).catch(() => null) : Promise.resolve();
+    Promise.race([police, new Promise(ok => setTimeout(ok, 700))])
+      .then(() => { t.style.opacity = ''; ajusterTitre(); });
+    return;
+  }
+  ajusterTitre();
   // simple fondu quand on change de mois (plus d'animation de largeur)
-  if (!premierAffichage && !REDUCE && t.animate) t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  if (!REDUCE && t.animate) t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
 }
 
 let dernierCompte = 0;
@@ -174,5 +184,5 @@ function setMois(m) {
   state.recetteId = null;
   animerTitre(MOIS[m - 1], false);
   renderSemaine(); renderChipsCategories(); renderAccroche(); renderPlanche(true); renderVedettes(true); renderRail(); placerPastille(true);
-  renderRecette(true); renderCalendrier(true);
+  renderRecette(true); if (typeof bas === 'undefined' || bas.cal) renderCalendrier(true);
 }
