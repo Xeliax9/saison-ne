@@ -94,7 +94,7 @@ const RECETTES = [
       'Ajoutez les pommes, le vinaigre, le miel et le bouillon. Couvrez et cuisez 30 minutes à feu doux en remuant de temps en temps.',
       'Goûtez et ajustez le sel, le poivre et le vinaigre.',
     ],
-    astuce: 'Encore meilleur réchauffé le lendemain. Avec des pommes de terre ou des spätzli, c’est un repas.' },
+    astuce: 'Se réchauffe bien le lendemain. Avec des pommes de terre ou des spätzli, c’est un repas.' },
 
   { id: 'veloute-topinambour', titre: 'Velouté de topinambour', mois: [11, 12, 1, 2, 3], temps: 35, budget: 'Petit budget', vege: true,
     ingredients: [
@@ -158,7 +158,7 @@ const RECETTES = [
       'Mélangez-les avec l’huile et du sel, enfournez 25 minutes.',
       'Mélangez le miel et la moutarde, versez sur les légumes pour les 5 dernières minutes.',
     ],
-    astuce: 'Rôtis, ils perdent leur amertume. C’est la recette pour qui croit ne pas aimer ça.' },
+    astuce: 'Rôtis, ils perdent leur amertume. Essayez-la si vous pensez ne pas les aimer.' },
 
   { id: 'compote-pommes-coings', titre: 'Compote pommes et coings', mois: [10, 11, 12], temps: 40, budget: 'Petit budget', vege: true, sucre: true,
     ingredients: [
@@ -174,7 +174,7 @@ const RECETTES = [
       'Ajoutez les pommes en morceaux, le sucre et la cannelle, puis cuisez encore 15 minutes.',
       'Écrasez à la fourchette ou mixez.',
     ],
-    astuce: 'Se garde 5 jours au frigo. Parfait avec du séré ou dans un bircher.' },
+    astuce: 'Se garde 5 jours au frigo. Se mange avec du séré ou dans un bircher.' },
 
   { id: 'rosti-racines', titre: 'Rösti de légumes racines', mois: [11, 12, 1, 2, 3], temps: 35, budget: 'Petit budget', vege: true,
     ingredients: [

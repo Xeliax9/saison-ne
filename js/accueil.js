@@ -105,7 +105,7 @@ function renderAccroche() {
     fort,
     `${n === 1 ? ' est' : ' sont'} de saison en ${MOIS[state.mois - 1]}`,
     garde ? `, dont ${garde} de garde. ` : '. ',
-    'Touchez un produit pour voir sa saison et quoi en cuisiner.'
+    'Cliquez sur un produit pour voir sa saison et des recettes.'
   );
 }
 

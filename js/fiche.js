@@ -74,7 +74,7 @@ function ouvrirFiche(id, origine) {
       h('div', { class: 'yearbar', role: 'img', 'aria-label': phrase.join(' ') },
         MOIS_COURT.map((m, i) => h('div', { class: i + 1 === state.mois ? 'now' : null }, h('span', { class: etat(p, i + 1) || '' }), m))),
       h('p', { class: 'say' }, phrase.join(' ')),
-      recettes.length ? h('h4', null, 'À cuisiner avec') : null,
+      recettes.length ? h('h4', null, 'Recettes avec ce produit') : null,
       recettes.length ? h('ul', { class: 'fiche-recettes' }, recettes.map(r => h('li', null, h('button', {
         type: 'button', onclick: () => fermerFiche(() => {
           if (!r.mois.includes(state.mois)) setMois(r.mois[0]);
