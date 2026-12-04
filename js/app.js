@@ -73,7 +73,14 @@ function preparerBas() {
     const a = ev.target.closest && ev.target.closest('a[href^="#"]');
     if (a) construireBas();
   }, true);
-  if (location.hash) { construireBas(); return; }
+  if (location.hash) {
+    // Adresse avec #section : le navigateur a sauté vers la section avant que le contenu
+    // au-dessus soit construit ; on y retourne une fois la page complète.
+    construireBas();
+    const cible = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (cible) requestAnimationFrame(() => cible.scrollIntoView({ behavior: 'instant' }));
+    return;
+  }
   // Sinon : à l'approche au défilement, ou quand le navigateur est libre après les animations d'entrée
   if ('IntersectionObserver' in window) {
     const obs = new IntersectionObserver(entries => entries.forEach(en => {
