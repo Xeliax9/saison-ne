@@ -26,6 +26,29 @@ function pousserBarres(seulementColonne) {
   });
 }
 
+/** Périodes d'une liste de mois, en tenant compte du passage décembre → janvier */
+function plagesMois(mois) {
+  if (!mois.length) return [];
+  if (mois.length >= 12) return ['toute l’année'];
+  const dans = m => mois.includes(m);
+  const suivant = m => m % 12 + 1;
+  const res = [];
+  for (let m = 1; m <= 12; m++) {
+    if (!dans(m) || dans(m === 1 ? 12 : m - 1)) continue;   // pas un début de période
+    let fin = m;
+    while (dans(suivant(fin))) fin = suivant(fin);
+    res.push(fin === m ? 'en ' + MOIS[m - 1] : deMois(m) + ' à ' + MOIS[fin - 1]);
+  }
+  return res;
+}
+/** Texte pour lecteurs d'écran, ex. « frais de juillet à août » */
+function resumeSaison(p) {
+  const morceaux = [];
+  if (p.f.length) morceaux.push('frais ' + plagesMois(p.f).join(' et '));
+  if (p.s.length) morceaux.push('de garde ' + plagesMois(p.s).join(' et '));
+  return morceaux.length ? morceaux.join(' ; ') : 'pas de production suisse';
+}
+
 /** Catégories repliées par le visiteur (bouton dans l'en-tête de catégorie) */
 const calReplie = new Set();
 
@@ -80,17 +103,31 @@ function renderCalendrier(changementMois) {
         tabindex: '0', 'data-id': p.id, onclick: ouvrir, hidden: replie,
         onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvrir(); } },
       },
-        h('th', { scope: 'row' }, h('span', { class: 'p-nom' }, illu(p, 'ill-row'), p.nom)),
+        h('th', { scope: 'row' }, h('span', { class: 'p-nom' }, illu(p, 'ill-row'), p.nom,
+          h('span', { class: 'visually-hidden' }, ' : ' + resumeSaison(p)))),
         MOIS.map((nom, i) => {
           const e = etat(p, i + 1);
+          // Mois consécutifs dans le même état : une seule barre continue (arrondie au début et à la fin)
+          const bord = e ? [i === 0 || etat(p, i) !== e ? 'deb' : '', i === 11 || etat(p, i + 2) !== e ? 'fin' : ''].join(' ') : '';
           return h('td', { class: i + 1 === state.mois ? 'col-now' : null },
-            e ? h('span', { class: 'c ' + e }) : null,
-            h('span', { class: 'visually-hidden' }, e ? (e === 'f' ? 'récolté' : 'de garde') : 'non'));
+            e ? h('span', { class: `c ${e} ${bord}` }) : null,
+            h('span', { class: 'visually-hidden' }, e ? (e === 'f' ? 'frais' : 'de garde') : 'pas de production suisse'));
         }));
     });
     groupes.push(h('tbody', { 'data-cat': cat }, enTeteCategorie(cat, items, peutReplier, replie), lignes));
   }
-  if (!groupes.length) groupes.push(h('tbody', null, h('tr', null, h('td', { colspan: '13', class: 'cal-empty' }, `Aucun produit ne correspond à « ${state.calRecherche} ».`))));
+  if (!groupes.length) {
+    const toutAfficher = () => {
+      state.calRecherche = ''; state.calCat = 'tout';
+      $('#cal-search').value = '';
+      renderChipsCalendrier(); renderCalendrier();
+      $('#cal-search').focus();
+    };
+    const quoi = state.calRecherche.trim() ? `à « ${state.calRecherche.trim()} »` : 'à ce filtre';
+    groupes.push(h('tbody', null, h('tr', null, h('td', { colspan: '13', class: 'cal-empty' },
+      h('p', null, `Aucun produit ne correspond ${quoi}${state.calCat !== 'tout' ? ' dans les ' + CATEGORIES[state.calCat].nom.toLowerCase() : ''}.`),
+      h('button', { class: 'btn ghost', type: 'button', onclick: toutAfficher }, 'Tout afficher')))));
+  }
   table.querySelectorAll('tbody').forEach(tb => tb.remove());
   table.append(...groupes);
   if (changementMois && calVu) pousserBarres(true);

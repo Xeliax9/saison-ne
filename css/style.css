@@ -230,15 +230,20 @@ table.cal { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 .cal tbody tr { background: var(--paper); cursor: pointer; }
 .cal tbody tr:hover { background: #F6F8F7; }
 .cal tbody tr:focus-visible { outline-offset: -3px; }
-.cal td { height: 28px; padding: 0 2px; border-bottom: 1px solid #EEF2F0; }
+.cal td { height: 28px; padding: 0; border-bottom: 1px solid #EEF2F0; }
 .cal tbody tr:last-child td, .cal tbody tr:last-child th { border-bottom: 0; }
+.cal tbody:last-child tr:last-child > :first-child { border-bottom-left-radius: var(--radius); }
+.cal tbody:last-child tr:last-child > :last-child { border-bottom-right-radius: var(--radius); }
 .cal th .dot { display: inline-block; margin-right: 8px; }
 .cal .col-now { background: var(--cal-now); }
 .cal thead th.col-now { background: var(--stone); color: var(--ink); }
 /* Barres des mois : mêmes classes dans le tableau et dans la légende */
-.cal .c, .cal-legende .c { display: block; height: 12px; border-radius: 999px; }
+.cal .c, .cal-legende .c { display: block; height: 12px; border-radius: 0; }
+.cal .c.deb, .cal-legende .c.deb { margin-left: 3px; border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+.cal .c.fin, .cal-legende .c.fin { margin-right: 3px; border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
 .cal .c.f, .cal-legende .c.f { background-color: var(--leaf); }
 .cal .c.s, .cal-legende .c.s { background-color: #9C7A3E; --hatch: rgba(255, 255, 255, .5); }
+.cal .c.s { background-attachment: fixed; }   /* rayures alignées d’une case à l’autre : la barre paraît continue */
 /* En-tête de catégorie : toute la largeur, la colonne du mois choisi continue à travers */
 table.cal {
   --nom: 172px;
@@ -280,7 +285,7 @@ button.g-btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent);
   .cal tbody th { white-space: normal; line-height: 1.15; padding: 3px 4px 3px 8px; }
   .cal thead th:first-child, .cal .g-btn { padding-left: 8px; }
   .cal .g-btn { gap: 8px; }
-  .cal td { height: 32px; padding: 0 1px; }
+  .cal td { height: 32px; }
   .cal .c { height: 10px; }
   .cal .ill-row { width: 18px; height: 18px; margin-right: 5px; }
 }
@@ -295,7 +300,8 @@ button.g-btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .cal-legende .c { height: 16px; }
 @media (max-width: 640px) { .cal-legende { flex-direction: column; gap: 8px; font-size: 14.5px; } }
-.cal-empty { padding: 28px 18px; }
+.cal .cal-empty { padding: 20px 18px; cursor: default; }
+.cal .cal-empty p { margin: 0 0 12px; }
 /* Moins d'espace vide autour du tableau */
 section.block#calendrier { padding: 56px 0; }
 #calendrier .block-head { margin-bottom: 22px; }
