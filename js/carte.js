@@ -12,6 +12,16 @@ const SOURCE_LIEUX = 'Infos relevées le 6 novembre 2026 (loisirs.ch, sites des 
 /** « 2,3 km », « 12 km », « moins de 1 km » */
 const kmTexte = km => km < 1 ? 'moins de 1 km' : (km < 10 ? (Math.round(km * 10) / 10) : Math.round(km)).toString().replace('.', ',') + ' km';
 
+/** Temps de trajet très approximatif : la route fait environ 1,3 fois la distance à vol d'oiseau */
+function tempsTexte(km) {
+  const route = km * 1.3;
+  const [vitesse, mode] = route <= 3 ? [4.5, 'à pied'] : route <= 15 ? [15, 'à vélo'] : [50, 'en voiture'];
+  const min = Math.max(5, Math.round(route / vitesse * 60 / 5) * 5);
+  return `env. ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0')} ${mode}`;
+}
+/** « 079 819 38 00 » → « tel:+41798193800 » */
+const lienTel = t => 'tel:' + t.replace(/\s/g, '').replace(/^0/, '+41');
+
 /** Distance à vol d'oiseau en km */
 function distanceKm(a, b) {
   const R = 6371, rad = x => x * Math.PI / 180;
@@ -143,7 +153,8 @@ function majStatutLieux(n) {
   else {
     const filtre = state.typeLieu === 'tout' ? '' : ` (${TYPES_LIEUX[state.typeLieu].nom.toLowerCase()})`;
     const nb = (n === 0 ? 'Aucun lieu' : n === 1 ? '1 lieu' : n + ' lieux') + filtre;
-    txt = !d ? `${nb}. Indiquez votre commune pour les trier du plus proche au plus loin.`
+    txt = n === 0 ? `${nb} pour l’instant.`
+      : !d ? `${nb}. Indiquez votre commune pour les trier du plus proche au plus loin.`
       : `${nb} ${n > 1 ? 'triés' : 'trié'} du plus proche au plus loin de ${d.nom}${state.communeNote ? ' (' + state.communeNote + ')' : ''}. Distances à vol d’oiseau.`
         + (d.ici ? ' Votre position reste sur cet appareil.' : '');
   }
@@ -300,12 +311,18 @@ function renderChipsLieux() {
   const lieux = tousLesLieux();
   const options = [['tout', 'Tout', lieux.length], ...Object.entries(TYPES_LIEUX).map(([id, t]) => [id, t.nom, lieux.filter(l => l.type === id).length])];
   $('#place-chips').replaceChildren(...options.filter(o => o[2]).map(([id, label, n]) => h('button', {
-    class: 'chip', type: 'button', 'aria-pressed': String(state.typeLieu === id),
-    onclick: () => {
-      // un message d'erreur de position ne reste pas affiché ; celui d'une commune inconnue, si (le champ est encore faux)
-      if ($('#commune').getAttribute('aria-invalid') !== 'true') state.communeErreur = null;
-      state.typeLieu = id; state.lieuActif = null; renderChipsLieux(); renderCarte(); renderListeLieux(); },
+    class: 'chip', type: 'button', 'aria-pressed': String(state.typeLieu === id), 'data-type': id,
+    onclick: () => filtrerLieux(id, true),
   }, id !== 'tout' ? h('span', { class: 'dot', style: `--c:${TYPES_LIEUX[id].c};width:10px;height:10px;align-self:center` }) : null, label, h('span', { class: 'n' }, n))));
+}
+
+function filtrerLieux(id, garderFocus) {
+  // un message d'erreur de position ne reste pas affiché ; celui d'une commune inconnue, si (le champ est encore faux)
+  if ($('#commune').getAttribute('aria-invalid') !== 'true') state.communeErreur = null;
+  state.typeLieu = id; state.lieuActif = null;
+  renderChipsLieux(); renderCarte(); renderListeLieux();
+  // les boutons sont recréés : on remet le focus sur le même filtre pour ne pas perdre la place au clavier
+  if (garderFocus) $(`#place-chips [data-type="${id}"]`)?.focus();
 }
 
 function renderListeLieux() {
@@ -313,19 +330,29 @@ function renderListeLieux() {
   let lieux = tousLesLieux().filter(l => state.typeLieu === 'tout' || state.typeLieu === l.type)
     .map(l => ({ ...l, km: c && l.lat ? distanceKm([c.lat, c.lon], [l.lat, l.lon]) : null }));
   if (c) lieux = lieux.sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
+  if (!lieux.length) {
+    const t = TYPES_LIEUX[state.typeLieu];
+    $('#place-list').replaceChildren(h('li', { class: 'place-vide' },
+      h('p', null, `Aucun lieu « ${t ? t.nom.toLowerCase() : state.typeLieu} » pour l’instant.`),
+      h('button', { type: 'button', class: 'chip', onclick: () => filtrerLieux('tout', false) }, 'Voir tous les lieux')));
+    majStatutLieux(0);
+    return;
+  }
   $('#place-list').replaceChildren(...lieux.map(l => {
     const t = TYPES_LIEUX[l.type];
-    const itin = l.adresse ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
+    const itin = l.adresse ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
     return h('li', { class: 'place' + (state.lieuActif === l.id ? ' on' : ''), id: 'lieu-' + l.id },
       h('h3', null, l.lat ? h('button', { type: 'button', 'aria-pressed': String(state.lieuActif === l.id), onclick: () => choisirLieu(l.id, false) },
         l.nom, h('span', { class: 'visually-hidden' }, ', montrer sur la carte')) : l.nom),
-      h('div', { class: 'where' }, h('span', { class: 'type', style: `--c:${t.c}` }, h('i'), t.un), h('span', null, l.localite), l.km !== null && l.km !== undefined ? h('span', null, 'à ' + kmTexte(l.km)) : null, badgeJour(l)),
+      h('div', { class: 'where' }, h('span', { class: 'type', style: `--c:${t.c}` }, h('i'), t.un), h('span', null, l.localite), l.km !== null && l.km !== undefined
+        ? h('span', { class: 'dist' }, 'à ' + kmTexte(l.km), h('span', { class: 'visually-hidden' }, ' à vol d’oiseau'), h('span', { class: 'temps' }, ' · ' + tempsTexte(l.km)))
+        : null, badgeJour(l)),
       l.horaires ? h('p', null, l.horaires) : null,
       l.produits ? h('p', { style: 'color:var(--ink-soft)' }, l.produits) : null,
       h('div', { class: 'links' },
-        l.site ? h('a', { href: l.site }, 'Site web') : null,
-        itin ? h('a', { href: itin }, 'Itinéraire') : null,
-        l.tel ? h('span', null, 'Tél. ' + l.tel) : null,
+        itin ? h('a', { class: 'action principale', href: itin, target: '_blank', rel: 'noopener', 'aria-label': `Itinéraire vers ${l.nom} (Google Maps, nouvel onglet)` }, 'Itinéraire') : null,
+        l.site ? h('a', { class: 'action', href: l.site, target: '_blank', rel: 'noopener', 'aria-label': `Site web de ${l.nom} (nouvel onglet)` }, 'Site web') : null,
+        l.tel ? h('a', { class: 'action', href: lienTel(l.tel), 'aria-label': `Appeler ${l.nom} au ${l.tel}` }, 'Tél. ' + l.tel) : null,
       ),
       h('p', { class: 'src' }, l.source || SOURCE_LIEUX));
   }));
