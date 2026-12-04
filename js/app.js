@@ -2,7 +2,7 @@
 'use strict';
 
 /* ---------------------------------------------------------------
-   Navigation : section en cours dans la barre du haut
+   Navigation : section en cours dans le menu (voir js/menu.js)
    --------------------------------------------------------------- */
 function animerAuPassage() {
   if (!('IntersectionObserver' in window)) { calVu = carteVue = true; return; }
@@ -28,14 +28,15 @@ function suivreProgression() {
 
 function suivreSections() {
   if (!('IntersectionObserver' in window)) return;
-  const liens = [...document.querySelectorAll('.nav a')];
+  const liens = [...document.querySelectorAll('.menu-nav a')];
   const obs = new IntersectionObserver(entries => {
     entries.forEach(en => {
       if (!en.isIntersecting) return;
       liens.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + en.target.id)));
+      placerMarque();
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('main section[id]').forEach(sec => obs.observe(sec));
+  document.querySelectorAll('main section[id], footer[id]').forEach(sec => obs.observe(sec));
 }
 
 /* ---------------------------------------------------------------
@@ -62,7 +63,7 @@ function demarrer() {
   renderSemaine(); renderChipsCategories(); renderAccroche(); renderPlanche(true); renderVedettes(true); renderRail();
   renderRecette(); renderChipsCalendrier(); renderCalendrier();
   renderChipsLieux(); renderCarte(); renderListeLieux();
-  brancherDialogs(); brancherCommune(); suivreSections(); animerAuPassage(); suivreProgression();
+  brancherDialogs(); brancherCommune(); brancherMenu(); suivreSections(); animerAuPassage(); suivreProgression();
   requestAnimationFrame(() => placerPastille(false));
   addEventListener('resize', () => placerPastille(false));
 

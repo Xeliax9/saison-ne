@@ -16,15 +16,34 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="#mois" aria-label="Saison NE, retour en haut">saison <span class="ne" aria-hidden="true">NE</span></a>
-    <nav class="nav" aria-label="Sections">
-      <a href="#mois">Ce mois-ci</a>
-      <a href="#recette">Recette</a>
-      <a href="#calendrier">Calendrier</a>
-      <a href="#ou-acheter">Où acheter</a>
-    </nav>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      <span>Menu</span>
+    </button>
   </div>
   <div class="progress" id="progress" aria-hidden="true"></div>
 </header>
+
+<!-- Menu des sections : fixe à gauche sur ordinateur, tiroir derrière le bouton « Menu » ailleurs -->
+<div class="menu" id="menu">
+  <div class="menu-tete">
+    <p class="menu-titre">Sur cette page</p>
+    <button class="menu-fermer" id="menu-fermer" type="button" aria-label="Fermer le menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <nav class="menu-nav" aria-label="Sections du site">
+    <span class="menu-marque" id="menu-marque" aria-hidden="true"></span>
+    <ul>
+      <li><a href="#mois"><span class="n" aria-hidden="true">01</span>Ce mois-ci</a></li>
+      <li><a href="#recette"><span class="n" aria-hidden="true">02</span>Recette de la semaine</a></li>
+      <li><a href="#calendrier"><span class="n" aria-hidden="true">03</span>Calendrier des saisons</a></li>
+      <li><a href="#ou-acheter"><span class="n" aria-hidden="true">04</span>Où acheter : la carte</a></li>
+      <li class="menu-sep"><a href="#a-propos"><span class="n" aria-hidden="true">i</span>Sources et à propos</a></li>
+    </ul>
+  </nav>
+</div>
+<div class="menu-fond" id="menu-fond" hidden></div>
 
 <main id="contenu">
 
@@ -130,7 +149,7 @@
 
 </main>
 
-<footer>
+<footer id="a-propos">
   <div class="wrap">
     <div class="cols">
       <div>
@@ -175,6 +194,7 @@
 <script src="js/calendrier.js"></script>
 <script src="js/fiche.js"></script>
 <script src="js/carte.js"></script>
+<script src="js/menu.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
