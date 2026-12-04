@@ -31,12 +31,13 @@ Ouvrir la console du navigateur (F12) : elle indique le fichier et la ligne.
 index.html              structure de la page (textes, sections)
 css/style.css           mise en page, couleurs, animations
 donnees/                données du site (modifiables par tout le groupe)
-  produits.js           84 fruits, légumes, salades, herbes et leurs mois
+  produits.js           83 fruits, légumes, salades, herbes et leurs mois
   lieux.js              marchés, fermes, paniers, épiceries
   recettes.js           recettes (quantités pour 2 personnes)
-  photos.js             auteur et licence de chaque photo
+  photos.js             auteur et licence de la photo principale de chaque produit
+  galerie.js            photos supplémentaires de la fiche et vignettes
   carte-neuchatel.js    contour du canton (généré, ne pas modifier)
-photos/                 une photo carrée par produit : <id>.jpg
+photos/                 photos des produits (<id>.jpg, <id>-2.jpg, -3.jpg et petites/)
 js/                     code du site (pas de framework, HTML/CSS/JS simples)
   outils.js             fonctions partagées
   accueil.js            haut de page : mois, étiquettes, vedettes
@@ -44,6 +45,7 @@ js/                     code du site (pas de framework, HTML/CSS/JS simples)
   calendrier.js         tableau des saisons
   fiche.js              fiche produit qui s'ouvre au clic
   carte.js              carte et liste des lieux
+  menu.js               menu des sections (fixe sur ordinateur, tiroir sur mobile)
   dessins.js            dessins de secours quand une photo manque
   app.js                démarrage du site
 outils/                 scripts Python (aperçu Claude, import des photos)

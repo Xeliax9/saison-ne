@@ -18,24 +18,30 @@ function photosDe(p) {
 const creditPhoto = ph => ['Photo : ', h('a', { href: ph.url }, ph.auteur || 'Wikimedia Commons'),
   ', ' + (ph.licence || 'licence libre') + ', Wikimedia Commons'];
 
-/** Galerie : les photos défilent au doigt (scroll-snap), avec flèches et points */
+/** Galerie : les photos défilent au doigt (scroll-snap), avec flèches, points et touches ← / → */
+let galerieAller = null;
 function galerieFiche(p, photos, credit) {
   const piste = h('div', { class: 'piste' }, photos.map((ph, k) =>
     h('img', { src: ph.src, alt: k ? `${p.nom}, photo ${k + 1}` : '', decoding: 'async', draggable: 'false',
       style: ph.cadrage ? 'object-position:' + ph.cadrage : null })));
   const points = photos.map((_, k) => h('button', {
-    type: 'button', class: k ? null : 'actif', 'aria-label': `Photo ${k + 1} sur ${photos.length}`, onclick: () => aller(k),
+    type: 'button', class: k ? null : 'actif', 'aria-current': k ? null : 'true',
+    'aria-label': `Photo ${k + 1} sur ${photos.length}`, onclick: () => aller(k),
   }));
   let i = 0;
   function aller(k) {
     k = (k + photos.length) % photos.length;
     piste.scrollTo({ left: k * piste.clientWidth, behavior: REDUCE ? 'auto' : 'smooth' });
   }
+  galerieAller = delta => aller(i + delta);
   piste.addEventListener('scroll', () => {
     const k = Math.round(piste.scrollLeft / Math.max(1, piste.clientWidth));
     if (k === i || !photos[k]) return;
     i = k;
-    points.forEach((b, j) => b.classList.toggle('actif', j === k));
+    points.forEach((b, j) => {
+      b.classList.toggle('actif', j === k);
+      if (j === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
     credit.replaceChildren(...creditPhoto(photos[k]));
   }, { passive: true });
   const fleche = (sens, d) => h('button', { type: 'button', class: 'gal-fleche ' + sens, 'aria-label': sens === 'prec' ? 'Photo précédente' : 'Photo suivante', onclick: () => aller(i + (sens === 'prec' ? -1 : 1)) },
@@ -54,6 +60,7 @@ function ouvrirFiche(id, origine) {
   if (p.f.length) phrase.push(`Récolté en Suisse ${periode(p.f)}.`);
   if (p.s.length) phrase.push(`De garde ${periode(p.s)}.`);
   const statut = e === 'f' ? `Récolté en ${MOIS[state.mois - 1]}` : e === 's' ? `De garde en ${MOIS[state.mois - 1]}` : `Pas de production suisse en ${MOIS[state.mois - 1]}`;
+  galerieAller = null;
   const photos = photosDe(p);
   const credit = photos.length ? h('p', { class: 'credit' }, creditPhoto(photos[0])) : null;
   const image = photos.length > 1 ? galerieFiche(p, photos, credit) : illu(p, 'ill-fiche');
@@ -91,7 +98,12 @@ let fermeture = false;
 function fermerFiche(ensuite) {
   const dlg = $('#fiche');
   if (!dlg.open || fermeture) return;
-  const finir = () => { fermeture = false; dlg.close(); if (ensuite) ensuite(); };
+  const finir = () => {
+    fermeture = false; galerieAller = null; dlg.close();
+    if (ensuite) ensuite();
+    else if (origineFiche && origineFiche.isConnected) origineFiche.focus({ preventScroll: true });
+    origineFiche = null;
+  };
   if (REDUCE || !dlg.animate) { finir(); return; }
   fermeture = true;
   dlg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' })
@@ -102,4 +114,9 @@ function brancherDialogs() {
   const dlg = $('#fiche');
   dlg.addEventListener('click', ev => { if (ev.target === dlg) fermerFiche(); });
   dlg.addEventListener('cancel', ev => { ev.preventDefault(); fermerFiche(); });
+  dlg.addEventListener('keydown', ev => {
+    if (!galerieAller) return;
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); galerieAller(-1); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); galerieAller(1); }
+  });
 }
