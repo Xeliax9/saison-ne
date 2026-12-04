@@ -185,7 +185,7 @@ function renderCarte() {
     viewBox: MAP.viewBox, class: 'map', role: 'group',
     'aria-label': `Carte du canton de Neuchâtel : ${nbVisibles} lieu${nbVisibles > 1 ? 'x' : ''} de vente. Chaque point ouvre le lieu dans la liste.`,
   },
-    s('rect', { width: MAP.w, height: MAP.h, fill: '#FFFDF7' }),
+    s('rect', { width: MAP.w, height: MAP.h, fill: '#FFFEFA' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
     s('path', { class: 'canton', d: MAP.canton }),
     s('path', { class: 'communes', d: MAP.communes }),

@@ -84,9 +84,9 @@ function lumi(hex) {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 const contraste = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-const L_INK = lumi('#1F3A2B');
+const L_INK = lumi('#163C2B');
 /** Encre ou blanc : on garde la couleur de texte qui contraste le plus */
-const texteSur = hex => contraste(lumi(hex), L_INK) >= contraste(lumi(hex), 1) ? '#1F3A2B' : '#FFFFFF';
+const texteSur = hex => contraste(lumi(hex), L_INK) >= contraste(lumi(hex), 1) ? '#163C2B' : '#FFFFFF';
 const estClair = hex => lumi(hex) > 0.45;
 
 const deMois = m => (/^[aeiouyéèâêîôû]/i.test(MOIS[m - 1]) ? 'd’' : 'de ') + MOIS[m - 1];
@@ -123,8 +123,10 @@ const PLURIELS = {
 };
 const UNITES_PL = { gousse: 'gousses', tranche: 'tranches', poignée: 'poignées', botte: 'bottes', pincée: 'pincées', rouleau: 'rouleaux', morceau: 'morceaux', branche: 'branches' };
 function ligneIngredient(ing, facteur) {
-  const q = ing.q * facteur;
+  let q = ing.q * facteur;
   let unite = ing.u, nom = ing.n;
+  if (unite === 'g' && q >= 1000) { q /= 1000; unite = 'kg'; }
+  else if (unite === 'dl' && q >= 10) { q /= 10; unite = 'l'; }
   if (q > 1 && UNITES_PL[unite]) unite = UNITES_PL[unite];
   if (q > 1 && !ing.u) {
     if (PLURIELS[nom]) nom = PLURIELS[nom];

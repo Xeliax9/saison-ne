@@ -43,7 +43,9 @@ function renderRecette(transition) {
 
   const etapes = h('div', { class: 'recipe-body' },
     h('h4', null, 'Préparation'),
-    h('ol', { class: 'steps' }, r.etapes.map(t => h('li', null, h('button', { type: 'button', class: 'step', 'aria-pressed': 'false', onclick: ev => cocher(ev.currentTarget) }, h('span', null, t))))),
+    h('ol', { class: 'steps' }, r.etapes.map((t, i) => h('li', null, h('button', { type: 'button', class: 'step', 'aria-pressed': 'false', onclick: ev => cocher(ev.currentTarget) },
+      h('span', { class: 'step-num', 'aria-hidden': 'true' }, String(i + 1)),
+      h('span', { class: 'step-body' }, h('span', { class: 'step-txt' }, t)))))),
     h('p', { class: 'note' }, 'Cliquez sur une étape pour la barrer quand elle est faite.'),
     h('div', { class: 'tip' }, 'Conseil : ' + r.astuce),
     h('p', { style: 'margin:16px 0 0' }, h('a', { href: '#ou-acheter' }, 'Où trouver ces produits près de chez vous')));

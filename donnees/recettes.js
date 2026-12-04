@@ -248,10 +248,10 @@ const RECETTES = [
     ],
     etapes: [
       'Faites revenir l’ail émincé dans l’huile, ajoutez les épinards lavés et remuez jusqu’à ce qu’ils tombent (2 minutes).',
-      'Creusez deux trous dans les épinards et cassez-y les œufs. Couvrez 4 minutes.',
+      'Creusez un trou par œuf dans les épinards et cassez-y les œufs. Couvrez 4 minutes.',
       'Salez, poivrez et servez avec le pain.',
     ],
-    astuce: '200 g d’épinards crus, c’est une montagne qui fond en une poignée. C’est normal.' },
+    astuce: 'Les épinards crus prennent beaucoup de place dans la poêle mais fondent en une petite poignée à la cuisson.' },
 
   { id: 'risotto-asperges', titre: 'Risotto aux asperges vertes', mois: [4, 5, 6], temps: 35, budget: 'Budget moyen', vege: true,
     ingredients: [
@@ -373,9 +373,9 @@ const RECETTES = [
 
   { id: 'tarte-pruneaux', titre: 'Tarte aux pruneaux', mois: [8, 9], temps: 50, budget: 'Petit budget', vege: true, sucre: true,
     ingredients: [
-      { q: 1, u: 'rouleau', n: 'de pâte brisée' },
-      { q: 600, u: 'g', n: 'pruneaux', p: 'pruneau' },
-      { q: 2, u: 'c. à s.', n: 'sucre' },
+      { q: 0.5, u: 'rouleau', n: 'de pâte brisée' },
+      { q: 300, u: 'g', n: 'pruneaux', p: 'pruneau' },
+      { q: 1, u: 'c. à s.', n: 'sucre' },
       { q: 2, u: 'c. à s.', n: 'noisettes moulues' },
       { q: 1, u: 'pincée', n: 'de cannelle' },
     ],
