@@ -281,7 +281,7 @@ table.cal { border-collapse: separate; border-spacing: 0; width: 100%; min-width
 
 .place-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
 .place { padding: 18px 4px 18px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 90px; }
-.place.on { background: linear-gradient(90deg, var(--stone-soft), transparent 80%); padding-left: 12px; border-radius: 10px; }
+.place.on { background: var(--stone-soft); padding-left: 12px; border-radius: 10px; }
 .place h3 { font-size: 21px; font-weight: 750; font-variation-settings: 'wdth' 100; letter-spacing: -.01em; }
 .place h3 button { all: unset; cursor: pointer; }
 .place h3 button:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -564,7 +564,7 @@ html.calme .map .liens line { stroke-dashoffset: 0; }
 #fiche .close { z-index: 3; background: rgba(255, 255, 255, .8); backdrop-filter: blur(4px); }
 .fiche-tete {
   position: relative; height: 270px; display: grid; place-items: center; overflow: hidden;
-  background: radial-gradient(circle at 50% 60%, var(--fond2), var(--fond) 62%);
+  background: var(--fond);
 }
 .fiche-tete .rond { position: absolute; border-radius: 50%; background: var(--fond2); opacity: .55; }
 .fiche-tete .r1 { width: 180px; height: 180px; left: -50px; top: -40px; }
@@ -615,7 +615,6 @@ html.calme .vedette .ill svg, html.calme .illu .feuillage, html.calme .statut.f 
 .fiche-tete:has(.photo) { height: auto; aspect-ratio: 3 / 2; }  /* bandeau 3:2 : on coupe moins la photo */
 .ill-fiche.photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; filter: none; z-index: 0; }
 .fiche-tete:has(.photo) .rond { display: none; }
-.fiche-tete:has(.photo)::after { content: ''; position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, rgba(0,0,0,.18)); }
 .fiche-tete .confetti { z-index: 2; }
 
 .vedette .ill.photo { border: 5px solid #fff; }
