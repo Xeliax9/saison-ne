@@ -16,17 +16,96 @@ function distanceKm(a, b) {
   const q = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(q));
 }
-const communeChoisie = () => LOCALITES.find(l => l[0] === state.commune) || null;
+/** Point de départ des distances : la commune choisie, ou null */
+function pointDepart() {
+  const l = LOCALITES.find(l => l[0] === state.commune);
+  return l ? { nom: l[0], lat: l[1], lon: l[2] } : null;
+}
+
+/* Communes fusionnées, quartiers et noms courts → localité de la liste (distances depuis celle-ci) */
+const ALIAS_COMMUNES = {
+  'Milvignes': 'Colombier', 'Bôle': 'Colombier', 'Val-de-Ruz': 'Cernier', 'Val-de-Travers': 'Môtiers',
+  'La Grande Béroche': 'Saint-Aubin-Sauges', 'Saint-Aubin': 'Saint-Aubin-Sauges', 'La Tène': 'Marin-Epagnier', 'Marin': 'Marin-Epagnier',
+  'Corcelles': 'Corcelles-Cormondrèche', 'Cormondrèche': 'Corcelles-Cormondrèche', 'Chézard': 'Chézard-Saint-Martin',
+  'Areuse': 'Boudry', 'Serrières': 'Neuchâtel', 'La Coudre': 'Neuchâtel', 'Chambrelien': 'Rochefort', 'Montézillon': 'Rochefort',
+};
+/** Clé de comparaison : sans accents, sans majuscules, tirets et apostrophes = espaces, « St » = « Saint » */
+const cleCommune = t => normalise(t).replace(/[-'’.]/g, ' ').replace(/\bste?\b/g, m => m === 'st' ? 'saint' : 'sainte').replace(/\s+/g, ' ').trim();
+
+/** Cherche une commune d'après ce qui a été tapé. Renvoie les localités possibles et le nom reconnu. */
+function trouverCommune(texte) {
+  const q = cleCommune(texte);
+  if (!q) return { cibles: [], saisi: null };
+  const tous = [...LOCALITES.map(l => l[0]), ...Object.keys(ALIAS_COMMUNES)];
+  let r = tous.filter(n => cleCommune(n) === q);
+  if (!r.length) r = tous.filter(n => cleCommune(n).startsWith(q));
+  if (!r.length) r = tous.filter(n => cleCommune(n).split(' ').some(m => m.startsWith(q)));
+  if (!r.length && q.length >= 4) r = tous.filter(n => cleCommune(n).includes(q));
+  const cibles = [...new Set(r.map(n => ALIAS_COMMUNES[n] || n))];
+  return { cibles, saisi: cibles.length === 1 ? r[0] : null };
+}
 
 function brancherCommune() {
-  const sel = $('#commune');
-  sel.replaceChildren(h('option', { value: '' }, 'Choisir une commune'), ...LOCALITES.map(l => h('option', { value: l[0] }, l[0])));
-  sel.value = communeChoisie() ? state.commune : '';
-  sel.addEventListener('change', () => {
-    state.commune = sel.value || null; state.lieuActif = null;
-    lsSet('saison-ne.commune', state.commune);
+  const champ = $('#commune'), effacer = $('#commune-effacer');
+  const noms = [...LOCALITES.map(l => l[0]), ...Object.keys(ALIAS_COMMUNES)].sort((a, b) => a.localeCompare(b, 'fr'));
+  $('#communes').replaceChildren(...noms.map(n => h('option', { value: n })));
+  if (!LOCALITES.some(l => l[0] === state.commune)) state.commune = null;
+  champ.value = state.commune || '';
+  const majBouton = () => { effacer.hidden = !champ.value; };
+  majBouton();
+
+  const appliquer = (nom, note, erreur) => {
+    const pareil = nom === state.commune && note === state.communeNote && erreur === state.communeErreur;
+    state.commune = nom; state.communeNote = note || null; state.communeErreur = erreur || null;
+    champ.setAttribute('aria-invalid', String(!!erreur));
+    if (pareil && !erreur) return;
+    state.lieuActif = null;
+    lsSet('saison-ne.commune', nom);
     renderCarte(); renderListeLieux();
+  };
+  const valider = () => {
+    const t = champ.value.trim();
+    if (!t) { appliquer(null); return; }
+    const { cibles, saisi } = trouverCommune(t);
+    if (cibles.length === 1) {
+      // commune fusionnée ou quartier : on garde le nom tapé et on précise d'où partent les distances
+      const autreNom = saisi && ALIAS_COMMUNES[saisi] && !cleCommune(cibles[0]).startsWith(cleCommune(saisi));
+      const note = autreNom ? `pour ${saisi}` : null;
+      champ.value = autreNom ? saisi : cibles[0]; majBouton();
+      appliquer(cibles[0], note);
+    } else if (cibles.length > 1) {
+      appliquer(null, null, `Plusieurs communes correspondent à « ${t} » : ${cibles.slice(0, 5).join(', ')}. Précisez votre choix.`);
+    } else {
+      appliquer(null, null, `« ${t} » ne figure pas dans la liste. Choisissez la commune la plus proche parmi les suggestions.`);
+    }
+  };
+  champ.addEventListener('input', () => {
+    majBouton();
+    // choix dans les suggestions (ou nom tapé en entier) : on trie tout de suite
+    const q = cleCommune(champ.value);
+    if (q && noms.some(n => cleCommune(n) === q)) valider();
   });
+  champ.addEventListener('change', valider);
+  champ.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); valider(); }
+    if (ev.key === 'Escape' && champ.value) { ev.preventDefault(); champ.value = ''; majBouton(); appliquer(null); }
+  });
+  effacer.addEventListener('click', () => { champ.value = ''; majBouton(); appliquer(null); champ.focus(); });
+}
+
+/** Phrase lue par les lecteurs d'écran (et affichée) après chaque changement de commune ou de filtre */
+function majStatutLieux(n) {
+  const st = $('#place-status'), d = pointDepart();
+  let txt;
+  if (state.communeErreur) txt = state.communeErreur;
+  else {
+    const filtre = state.typeLieu === 'tout' ? '' : ` (${TYPES_LIEUX[state.typeLieu].nom.toLowerCase()})`;
+    const nb = (n === 0 ? 'Aucun lieu' : n === 1 ? '1 lieu' : n + ' lieux') + filtre;
+    txt = !d ? `${nb}. Indiquez votre commune pour les trier du plus proche au plus loin.`
+      : `${nb} ${n > 1 ? 'triés' : 'trié'} du plus proche au plus loin de ${d.nom}${state.communeNote ? ' (' + state.communeNote + ')' : ''}. Distances à vol d’oiseau.`;
+  }
+  st.classList.toggle('erreur', !!state.communeErreur);
+  if (st.textContent !== txt) st.textContent = txt;   // pas de nouvelle annonce si rien n'a changé
 }
 
 function tousLesLieux() {
@@ -62,12 +141,12 @@ function renderCarte() {
     svg.append(s('circle', { class: 'ville-dot', cx: x, cy: y, r: v.rang === 1 ? 3.5 : 2.5 }));
     svg.append(s('text', { class: 'ville' + (v.rang === 1 ? '' : ' r2'), x: x + v.dx, y: y + v.dy, 'text-anchor': v.ancre, text: v.nom }));
   });
-  const c = communeChoisie();
+  const c = pointDepart();
   if (c) {
-    const [x, y] = projeter(c[1], c[2]);
+    const [x, y] = projeter(c.lat, c.lon);
     svg.append(s('g', { class: 'moi', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` },
       s('circle', { r: 16, class: 'moi-halo' }), s('circle', { r: 5, class: 'moi-core' }),
-      s('text', { x: 0, y: 32, 'text-anchor': 'middle', text: c[0] })));
+      s('text', { x: 0, y: 32, 'text-anchor': 'middle', text: c.nom })));
   }
   const pins = s('g', { class: 'pins' });
   positionsPins(lieux).forEach(({ l, x, y }) => {
@@ -88,7 +167,7 @@ function renderCarte() {
   const actif = pins.querySelector('.pin.on'); if (actif) pins.append(actif);
   svg.append(pins);
   if (c) {   // traits vers les 3 lieux les plus proches
-    const [cx, cy] = projeter(c[1], c[2]);
+    const [cx, cy] = projeter(c.lat, c.lon);
     const proches = positionsPins(lieux).filter(p => state.typeLieu === 'tout' || p.l.type === state.typeLieu)
       .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy)).slice(0, 3);
     const g = s('g', { class: 'liens' });
@@ -152,9 +231,9 @@ function renderChipsLieux() {
 }
 
 function renderListeLieux() {
-  const c = communeChoisie();
+  const c = pointDepart();
   let lieux = tousLesLieux().filter(l => state.typeLieu === 'tout' || state.typeLieu === l.type)
-    .map(l => ({ ...l, km: c && l.lat ? distanceKm([c[1], c[2]], [l.lat, l.lon]) : null }));
+    .map(l => ({ ...l, km: c && l.lat ? distanceKm([c.lat, c.lon], [l.lat, l.lon]) : null }));
   if (c) lieux = lieux.sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
   $('#place-list').replaceChildren(...lieux.map(l => {
     const t = TYPES_LIEUX[l.type];
@@ -171,4 +250,5 @@ function renderListeLieux() {
       ),
       h('p', { class: 'src' }, l.source || SOURCE_LIEUX));
   }));
+  majStatutLieux(lieux.length);
 }
