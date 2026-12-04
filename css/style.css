@@ -125,7 +125,7 @@ h1, h2, h3 { margin: 0; line-height: 1.05; font-weight: 800; }
   transition: transform .18s var(--ease-out), box-shadow .18s var(--ease-out);
 }
 .sticker:hover { transform: rotate(0deg) translateY(-2px) scale(1.04); box-shadow: 0 2px 0 rgba(16, 52, 60, .2), 0 14px 20px -12px rgba(16, 52, 60, .6), inset 0 0 0 2px rgba(255, 255, 255, .6); }
-.sticker.garde, .dot.garde, .cal .c.s, .legend .s {
+.sticker.garde, .dot.garde, .cal .c.s, .cal-legende .c.s, .legend .s {
   background-image: repeating-linear-gradient(135deg, var(--hatch, rgba(255, 255, 255, .3)) 0 3px, transparent 3px 8px);
 }
 .sticker.light { --hatch: rgba(16, 52, 60, .13); }
@@ -230,9 +230,10 @@ table.cal { border-collapse: separate; border-spacing: 0; width: 100%; min-width
 .cal th .dot { display: inline-block; margin-right: 8px; }
 .cal .col-now { background: rgba(237, 190, 82, .22); }
 .cal thead th.col-now { background: var(--stone); color: var(--ink); }
-.cal .c { display: block; height: 12px; border-radius: 999px; }
-.cal .c.f { background: var(--leaf); }
-.cal .c.s { background-color: #9C7A3E; --hatch: rgba(255, 255, 255, .5); }
+/* Barres des mois : mêmes classes dans le tableau et dans la légende */
+.cal .c, .cal-legende .c { display: block; height: 12px; border-radius: 999px; }
+.cal .c.f, .cal-legende .c.f { background-color: var(--leaf); }
+.cal .c.s, .cal-legende .c.s { background-color: #9C7A3E; --hatch: rgba(255, 255, 255, .5); }
 /* En-tête de catégorie : toute la largeur, la colonne du mois choisi continue à travers */
 table.cal {
   --nom: 172px;
@@ -258,10 +259,17 @@ button.g-btn:hover { background: rgba(16, 52, 60, .06); }
   transition: transform .2s var(--ease-out); flex: none;
 }
 .cal .g-btn[aria-expanded='false'] .g-chevron { transform: rotate(-45deg); }
-.cal-foot { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; margin-top: 14px; font-size: 14px; color: var(--ink-soft); }
-.cal-foot .legend { margin: 0; color: var(--ink-soft); }
-.cal-foot .legend i { background: var(--leaf); }
-.cal-foot .legend i.s { background-color: #9C7A3E; }
+.cal-foot { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: flex-end; margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
+/* Légende au-dessus du tableau : chaque pastille est une vraie case du tableau */
+.cal-legende { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.cal-legende li { display: flex; align-items: center; gap: 10px; }
+.cal-legende strong { font-weight: 800; }
+.cal-legende .case {
+  flex: none; width: 46px; height: 26px; padding: 0 3px; display: grid; align-content: center;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 7px;
+}
+.cal-legende .c { height: 16px; }
+@media (max-width: 640px) { .cal-legende { flex-direction: column; gap: 8px; font-size: 14.5px; } }
 .cal-empty { padding: 28px 18px; }
 /* Moins d'espace vide autour du tableau */
 section.block#calendrier { padding: 56px 0; }
