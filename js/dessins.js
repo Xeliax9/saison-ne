@@ -24,7 +24,7 @@ const ILLUS = (function () {
     `<path d="M0 -4 L0 ${-l + 6}" stroke="${nuance(c, -0.3)}" stroke-width="2" stroke-linecap="round" fill="none" transform="translate(${x} ${y}) rotate(${rot})" opacity=".55"/>`;
   const touffe = (x, y, c = VERT) => `<g class="feuillage">${feuille(x, y, -28, 48, 14, c)}${feuille(x, y, 26, 44, 14, nuance(c, -0.12))}${feuille(x, y, 0, 56, 15, nuance(c, 0.1))}</g>`;
   const reflet = (cx, cy, rx, ry, rot = -30) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".28" transform="rotate(${rot} ${cx} ${cy})"/>`;
-  const ombre = `<ellipse cx="100" cy="186" rx="52" ry="7" fill="#10343C" opacity=".12"/>`;
+  const ombre = `<ellipse cx="100" cy="186" rx="52" ry="7" fill="#1F3A2B" opacity=".12"/>`;
 
   /* ---------- formes ---------- */
   const F = {

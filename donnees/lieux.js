@@ -9,11 +9,11 @@
    lat/lon : position approximative (village), l'adresse fait foi.
    --------------------------------------------------------------------- */
 const TYPES_LIEUX = {
-  marche:   { nom: 'Marchés', un: 'Marché', c: '#B32E5C' },
-  ferme:    { nom: 'Fermes et self-services', un: 'Ferme', c: '#2E7D46' },
-  panier:   { nom: 'Paniers', un: 'Paniers', c: '#2C6A7B' },
-  epicerie: { nom: 'Épiceries locales', un: 'Épicerie', c: '#7A4FA0' },
-  enligne:  { nom: 'En ligne', un: 'En ligne', c: '#46636A' },
+  marche:   { nom: 'Marchés', un: 'Marché', c: '#9B2740' },
+  ferme:    { nom: 'Fermes et self-services', un: 'Ferme', c: '#3B7232' },
+  panier:   { nom: 'Paniers', un: 'Paniers', c: '#7A5230' },
+  epicerie: { nom: 'Épiceries locales', un: 'Épicerie', c: '#6E4A8E' },
+  enligne:  { nom: 'En ligne', un: 'En ligne', c: '#56604B' },
 };
 
 const LIEUX = [

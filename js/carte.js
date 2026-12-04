@@ -47,7 +47,7 @@ function positionsPins(lieux) {
 function renderCarte() {
   const lieux = tousLesLieux();
   const svg = s('svg', { viewBox: MAP.viewBox, class: 'map', role: 'group', 'aria-label': 'Carte du canton de Neuchâtel avec les lieux de vente' },
-    s('rect', { width: MAP.w, height: MAP.h, fill: '#F1F5F3' }),
+    s('rect', { width: MAP.w, height: MAP.h, fill: '#FFFDF7' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
     s('path', { class: 'canton', d: MAP.canton }),
     s('path', { class: 'communes', d: MAP.communes }),
