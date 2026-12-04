@@ -211,7 +211,7 @@ section.block.mist { background: var(--mist); }
 .search svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; }
 .cal-scroll { overflow-x: auto; position: relative; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--line); }
 table.cal { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; font-size: 15px; table-layout: fixed; }
-.cal col.c-nom { width: 200px; }
+.cal col.c-nom { width: var(--nom); }
 .cal th, .cal td { padding: 0; }
 .cal thead th {
   position: sticky; top: 0; background: var(--paper); font-weight: 650; font-size: 13px; font-variation-settings: 'wdth' 80;
@@ -233,11 +233,31 @@ table.cal { border-collapse: separate; border-spacing: 0; width: 100%; min-width
 .cal .c { display: block; height: 14px; border-radius: 999px; }
 .cal .c.f { background: var(--leaf); }
 .cal .c.s { background-color: #9C7A3E; --hatch: rgba(255, 255, 255, .5); }
-.cal .group th {
-  background: var(--mist); font-size: 13px; font-weight: 700; color: var(--ink-soft); padding: 9px 18px; cursor: default; text-align: left; position: static;
-  font-variation-settings: 'wdth' 85;
+/* En-tête de catégorie : toute la largeur, la colonne du mois choisi continue à travers */
+table.cal {
+  --nom: 200px;
+  --g1: calc(var(--nom) + (100% - var(--nom)) * (var(--m, 0) - 1) / 12);
+  --g2: calc(var(--nom) + (100% - var(--nom)) * var(--m, 0) / 12);
 }
+.cal .group th {
+  padding: 0; text-align: left; position: static; cursor: default;
+  background: linear-gradient(90deg, transparent var(--g1), rgba(237, 190, 82, .3) var(--g1), rgba(237, 190, 82, .3) var(--g2), transparent var(--g2)), var(--mist);
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.cal tbody:first-of-type .group th { border-top: 0; }
 .cal .group:hover { background: var(--mist); }
+.cal .g-btn {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; border: 0; border-radius: 0; background: transparent; text-align: left;
+  padding: 6px 18px; font-size: 14px; font-weight: 750; color: var(--ink); font-variation-settings: 'wdth' 88;
+}
+button.g-btn:hover { background: rgba(16, 52, 60, .06); }
+.cal .g-btn:focus-visible { outline-offset: -3px; }
+.cal .g-n { font-weight: 500; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cal .g-chevron {
+  align-self: center; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform .2s var(--ease-out); flex: none;
+}
+.cal .g-btn[aria-expanded='false'] .g-chevron { transform: rotate(-45deg); }
 .cal-foot { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; margin-top: 14px; font-size: 14px; color: var(--ink-soft); }
 .cal-foot .legend { margin: 0; color: var(--ink-soft); }
 .cal-foot .legend i { background: var(--leaf); }
@@ -507,7 +527,7 @@ html.calme .map .liens line { stroke-dashoffset: 0; }
 
 /* Calendrier et ingrédients */
 .ill-row { width: 26px; height: 26px; margin-right: 8px; vertical-align: middle; display: inline-grid; }
-.cal tbody th { display: flex; align-items: center; }
+.cal .p-nom { display: flex; align-items: center; }
 .ill-ing { width: 30px; height: 30px; align-self: center; margin: -6px 0; }
 .ing .name { align-items: center; }
 

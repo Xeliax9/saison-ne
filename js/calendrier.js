@@ -26,8 +26,33 @@ function pousserBarres(seulementColonne) {
   });
 }
 
+/** Catégories repliées par le visiteur (bouton dans l'en-tête de catégorie) */
+const calReplie = new Set();
+
+function enTeteCategorie(cat, items, peutReplier, replie) {
+  const n = items.length;
+  const dispo = items.filter(p => etat(p, state.mois)).length;
+  const contenu = [
+    h('span', { class: 'g-nom' }, CATEGORIES[cat].nom),
+    h('span', { class: 'g-n' }, `${n} produit${n > 1 ? 's' : ''} · ${dispo} en ${MOIS[state.mois - 1]}`),
+  ];
+  const cellule = peutReplier
+    ? h('button', {
+      class: 'g-btn', type: 'button', 'aria-expanded': String(!replie),
+      onclick: () => {
+        if (calReplie.has(cat)) calReplie.delete(cat); else calReplie.add(cat);
+        renderCalendrier();
+        const btn = $(`#cal tbody[data-cat="${cat}"] .g-btn`);
+        if (btn) btn.focus();
+      },
+    }, h('span', { class: 'g-chevron', 'aria-hidden': 'true' }), contenu)
+    : h('span', { class: 'g-btn' }, contenu);
+  return h('tr', { class: 'group' }, h('th', { colspan: '13', scope: 'rowgroup' }, cellule));
+}
+
 function renderCalendrier(changementMois) {
   const table = $('#cal');
+  table.style.setProperty('--m', state.mois);
   if (!table.querySelector('colgroup')) {
     table.tHead.before(h('colgroup', null, h('col', { class: 'c-nom' }), MOIS.map(() => h('col'))));
   }
@@ -36,29 +61,33 @@ function renderCalendrier(changementMois) {
     MOIS_COURT.map((m, i) => h('th', { scope: 'col', abbr: MOIS[i], class: i + 1 === state.mois ? 'col-now' : null }, m))));
 
   const q = normalise(state.calRecherche.trim());
-  const lignes = [];
+  const groupes = [];
   for (const cat of ORDRE_CAT) {
     if (state.calCat !== 'tout' && state.calCat !== cat) continue;
     const items = PRODUITS.filter(p => p.cat === cat && (!q || normalise(p.nom).includes(q)))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
     if (!items.length) continue;
-    if (state.calCat === 'tout') lignes.push(h('tr', { class: 'group' }, h('th', { colspan: '13', scope: 'colgroup' }, CATEGORIES[cat].nom)));
-    for (const p of items) {
+    // Replier n'a de sens que si plusieurs catégories sont affichées, sans recherche en cours
+    const peutReplier = state.calCat === 'tout' && !q;
+    const replie = peutReplier && calReplie.has(cat);
+    const lignes = items.map(p => {
       const ouvrir = ev => ouvrirFiche(p.id, ev && ev.currentTarget);
-      lignes.push(h('tr', {
-        tabindex: '0', 'data-id': p.id, onclick: ouvrir,
+      return h('tr', {
+        tabindex: '0', 'data-id': p.id, onclick: ouvrir, hidden: replie,
         onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvrir(); } },
       },
-        h('th', { scope: 'row' }, illu(p, 'ill-row'), p.nom),
+        h('th', { scope: 'row' }, h('span', { class: 'p-nom' }, illu(p, 'ill-row'), p.nom)),
         MOIS.map((nom, i) => {
           const e = etat(p, i + 1);
           return h('td', { class: i + 1 === state.mois ? 'col-now' : null },
             e ? h('span', { class: 'c ' + e }) : null,
             h('span', { class: 'visually-hidden' }, e ? (e === 'f' ? 'récolté' : 'de garde') : 'non'));
-        })));
-    }
+        }));
+    });
+    groupes.push(h('tbody', { 'data-cat': cat }, enTeteCategorie(cat, items, peutReplier, replie), lignes));
   }
-  if (!lignes.length) lignes.push(h('tr', null, h('td', { colspan: '13', class: 'cal-empty' }, `Aucun produit ne correspond à « ${state.calRecherche} ».`)));
-  table.tBodies[0].replaceChildren(...lignes);
+  if (!groupes.length) groupes.push(h('tbody', null, h('tr', null, h('td', { colspan: '13', class: 'cal-empty' }, `Aucun produit ne correspond à « ${state.calRecherche} ».`))));
+  table.querySelectorAll('tbody').forEach(tb => tb.remove());
+  table.append(...groupes);
   if (changementMois && calVu) pousserBarres(true);
 }
