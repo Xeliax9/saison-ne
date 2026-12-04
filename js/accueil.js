@@ -139,12 +139,18 @@ function renderPlanche(anime) {
     sheet.replaceChildren(...(liste.length ? liste.map(p => autocollant(p, state.mois))
       : [h('p', { class: 'sheet-empty' }, `Pas de ${CATEGORIES[state.cat].nom.toLowerCase()} suisses en ${MOIS[state.mois - 1]}. Essayez une autre catégorie.`)]));
     if (anime && !REDUCE && sheet.animate) {
+      // Les 16 premiers se collent un par un ; les suivants apparaissent en fondu simple
+      // (moins d'animations lourdes en même temps sur les PC modestes).
       [...sheet.children].forEach((node, i) => {
+        if (i >= 16) {
+          node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: decalageEntree + 220 + Math.min(i * 10, 400), easing: 'ease-out', fill: 'backwards' });
+          return;
+        }
         const r = parseFloat(node.style.getPropertyValue('--r')) || 0;
         node.animate([
           { opacity: 0, transform: `translateY(-16px) rotate(${(r * 4).toFixed(1)}deg) scale(1.18)` },
           { opacity: 1, transform: `rotate(${r}deg) scale(1)` },
-        ], { duration: 420, delay: decalageEntree + Math.min(i * 14, 520), easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
+        ], { duration: 420, delay: decalageEntree + i * 14, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
       });
     }
   };
