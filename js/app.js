@@ -94,6 +94,7 @@ function demarrer() {
   brancherBoutonAnim();
   animerTitre(MOIS[state.mois - 1], true);
   renderSemaine(); renderChipsCategories(); renderAccroche(); renderPlanche(true); renderVedettes(true); renderRail();
+  decalageEntree = 0;
   renderRecette();
   brancherDialogs(); suivreSections(); animerAuPassage(); suivreProgression();
   preparerBas();

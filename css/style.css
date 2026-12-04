@@ -88,7 +88,7 @@ h1, h2, h3 { margin: 0; line-height: 1.05; font-weight: 800; }
 .month-title {
   font-size: min(12.4vw, 172px); font-weight: 900; line-height: .84; letter-spacing: -.045em;
   font-variation-settings: 'wdth' 125; margin: 0 0 0 -.04em; max-width: 100%;
-  white-space: nowrap; will-change: font-variation-settings;
+  white-space: nowrap; transform-origin: 0 60%;
 }
 .month-arrows { display: flex; gap: 8px; flex: none; }
 .round-btn {

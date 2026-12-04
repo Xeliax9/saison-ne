@@ -56,13 +56,15 @@ let sens = 1;   // 1 = mois suivant, -1 = mois précédent
 function animerTitre(nouveau, premierAffichage) {
   const t = $('#month-title');
   if (REDUCE || !t.animate) { t.textContent = nouveau; ajusterTitre(); return; }
+  // Le mot s'étire de la gauche : on anime seulement transform et opacity (pas la largeur de la
+  // police, qui recalculait la mise en page du titre géant à chaque image).
   const entrer = () => t.animate(
     premierAffichage
-      ? [{ fontVariationSettings: "'wdth' 62", opacity: 0.2, letterSpacing: '.02em' }, { fontVariationSettings: "'wdth' 125", opacity: 1, letterSpacing: '-.045em' }]
-      : [{ fontVariationSettings: "'wdth' 62", opacity: 0, transform: `translateX(${sens * 60}px)` }, { fontVariationSettings: "'wdth' 125", opacity: 1, transform: 'none' }],
-    { duration: premierAffichage ? 1000 : 480, easing: 'cubic-bezier(.2,.9,.25,1)' });
+      ? [{ transform: 'scaleX(.5)', opacity: 0.2 }, { transform: 'none', opacity: 1 }]
+      : [{ transform: `translateX(${sens * 60}px) scaleX(.5)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: premierAffichage ? 900 : 480, easing: 'cubic-bezier(.2,.9,.25,1)' });
   if (premierAffichage) { t.textContent = nouveau; ajusterTitre(); entrer(); return; }
-  const sortie = t.animate([{ fontVariationSettings: "'wdth' 125", opacity: 1, transform: 'none' }, { fontVariationSettings: "'wdth' 62", opacity: 0, transform: `translateX(${-sens * 60}px)` }],
+  const sortie = t.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-sens * 60}px) scaleX(.5)`, opacity: 0 }],
     { duration: 180, easing: 'ease-in', fill: 'forwards' });
   sortie.onfinish = () => { t.textContent = nouveau; sortie.cancel(); ajusterTitre(); entrer(); };
 }
@@ -127,6 +129,8 @@ function ecraser(node, ensuite) {
   setTimeout(ensuite, 140);
 }
 
+// Au premier affichage, autocollants et vedettes partent un peu après le titre (pas tout dans la même image)
+let decalageEntree = 220;
 let animPlanche = null;
 function renderPlanche(anime) {
   const sheet = $('#sheet');
@@ -140,7 +144,7 @@ function renderPlanche(anime) {
         node.animate([
           { opacity: 0, transform: `translateY(-16px) rotate(${(r * 4).toFixed(1)}deg) scale(1.18)` },
           { opacity: 1, transform: `rotate(${r}deg) scale(1)` },
-        ], { duration: 420, delay: Math.min(i * 14, 520), easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
+        ], { duration: 420, delay: decalageEntree + Math.min(i * 14, 520), easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
       });
     }
   };
@@ -168,7 +172,7 @@ function renderVedettes(anime) {
       const b = h('button', { type: 'button', class: 'vedette v' + k, 'aria-label': 'Voir la fiche : ' + p.nom, style: `--fond:${ILLUS.nuance(p.c, 0.55)}`, onclick: ev => ouvrirFiche(p.id, ev.currentTarget) },
         illu(p), h('span', { class: 'vedette-nom' }, p.nom));
       if (anime && !REDUCE && b.animate) b.animate([{ opacity: 0, transform: 'translateY(40px) scale(.5) rotate(-20deg)' }, { opacity: 1, transform: 'none' }],
-        { duration: 700, delay: 140 + k * 110, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' });
+        { duration: 700, delay: decalageEntree * 2 + 140 + k * 110, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' });
       return b;
     }));
   };
