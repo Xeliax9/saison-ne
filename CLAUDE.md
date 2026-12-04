@@ -12,8 +12,9 @@ Lu automatiquement par Claude Code au début de chaque session. Le tenir à jour
 - HTML/CSS/JS simples, **pas de framework, pas d'étape de compilation** : `index.html` doit s'ouvrir par double-clic.
 - Scripts classiques (pas de modules ES), chargés dans l'ordre de `index.html` : données d'abord, puis `js/outils.js` → `accueil.js` → `recette.js` → `calendrier.js` → `fiche.js` → `carte.js` → `app.js`. Ils partagent la portée globale.
 - Les données restent en `.js` (pas de CSV/JSON chargés par fetch, qui casseraient l'ouverture par double-clic).
-- Police : Archivo (Google Fonts, axe de largeur 62–125). Couleurs : encre #10343C, jaune #EDBE52, vert #2E7D46, brume #EEF3F1.
-- Animations actives par défaut (beaucoup de PC Windows coupent les « effets d'animation », ce qui désactivait tout). Bouton « Animations » en bas de page pour les couper (classe `calme` sur `<html>`).
+- Police : Archivo (Google Fonts, axe de largeur 62–125), à garder. Couleurs (jetons dans `:root` de css/style.css) : vert sapin #1F3A2B (texte, structure), crème #FFFDF7 (fond), crème lin #F3ECDC (haut de page), lin #F4EEE1 (sections alternées), terre #7A5230 (accents, en petites touches), vert de saison #3B7232 (« récolté »), ocre #9A6B2E (« de garde », hachuré), betterave #9B2740 (erreurs). Pas de jaune vif en grand fond. Contraste AA vérifié pour chaque paire texte/fond.
+- Style : sobre, pas d'ombres ni de dégradés décoratifs (sauf ombre légère de la fiche ouverte, hachures « de garde »), pas d'émojis, textes simples.
+- Animations actives par défaut (beaucoup de PC Windows coupent les « effets d'animation », ce qui désactivait tout), mais seulement discrètes (≤ 250 ms, sans rebond ni cercle) : couleurs au survol, pastille des mois, fondus de la recette, du titre du mois et de la fiche, étape barrée. Bouton « Animations » en bas de page pour les couper (classe `calme` sur `<html>`).
 - Forcer les couleurs claires (`color-scheme: light`) : en mode sombre, la fiche devenait illisible.
 - Photos : `photos/<id>.jpg` + crédit (auteur, licence, url) dans `donnees/photos.js`. Sans photo, `js/dessins.js` dessine le produit en SVG.
 - `outils/construire_artifact.py` assemble tout en une page pour l'aperçu Claude (artifact) ; inutile pour GitHub Pages.
