@@ -63,7 +63,16 @@ function animerTitre(nouveau, premierAffichage) {
       ? [{ transform: 'scaleX(.5)', opacity: 0.2 }, { transform: 'none', opacity: 1 }]
       : [{ transform: `translateX(${sens * 60}px) scaleX(.5)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
     { duration: premierAffichage ? 900 : 480, easing: 'cubic-bezier(.2,.9,.25,1)' });
-  if (premierAffichage) { t.textContent = nouveau; ajusterTitre(); entrer(); return; }
+  if (premierAffichage) {
+    // On attend la police Archivo (0,7 s au plus) avant de montrer le titre : sinon il
+    // s'affiche d'abord dans la police de secours puis saute de taille.
+    t.textContent = nouveau; t.style.opacity = '0';
+    const police = document.fonts && document.fonts.load
+      ? document.fonts.load('900 100px Archivo', nouveau).catch(() => null) : Promise.resolve();
+    Promise.race([police, new Promise(ok => setTimeout(ok, 700))])
+      .then(() => { t.style.opacity = ''; ajusterTitre(); entrer(); });
+    return;
+  }
   const sortie = t.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-sens * 60}px) scaleX(.5)`, opacity: 0 }],
     { duration: 180, easing: 'ease-in', fill: 'forwards' });
   sortie.onfinish = () => { t.textContent = nouveau; sortie.cancel(); ajusterTitre(); entrer(); };
