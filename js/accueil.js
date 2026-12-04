@@ -14,6 +14,9 @@ const state = {
   typeLieu: 'tout',
   lieuActif: null,
   commune: lsGet('saison-ne.commune', null),
+  communeNote: null,      // ex. « pour Milvignes » quand on a tapé une commune fusionnée
+  communeErreur: null,    // message si la commune tapée est introuvable
+  position: null,         // { lat, lon } donnée par le navigateur, jamais enregistrée
 };
 
 const produitsDuMois = (m, cat = 'tout') => PRODUITS

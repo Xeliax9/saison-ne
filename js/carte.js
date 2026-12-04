@@ -9,6 +9,19 @@ const projeter = (lat, lon) => [(lon - MAP.proj.lon0) * MAP.proj.k * MAP.proj.s,
 
 const SOURCE_LIEUX = 'Infos relevées le 6 novembre 2026 (loisirs.ch, sites des producteurs). À confirmer avec le lieu.';
 
+/** « 2,3 km », « 12 km », « moins de 1 km » */
+const kmTexte = km => km < 1 ? 'moins de 1 km' : (km < 10 ? (Math.round(km * 10) / 10) : Math.round(km)).toString().replace('.', ',') + ' km';
+
+/** Temps de trajet très approximatif : la route fait environ 1,3 fois la distance à vol d'oiseau */
+function tempsTexte(km) {
+  const route = km * 1.3;
+  const [vitesse, mode] = route <= 3 ? [4.5, 'à pied'] : route <= 15 ? [15, 'à vélo'] : [50, 'en voiture'];
+  const min = Math.max(5, Math.round(route / vitesse * 60 / 5) * 5);
+  return `env. ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0')} ${mode}`;
+}
+/** « 079 819 38 00 » → « tel:+41798193800 » */
+const lienTel = t => 'tel:' + t.replace(/\s/g, '').replace(/^0/, '+41');
+
 /** Distance à vol d'oiseau en km */
 function distanceKm(a, b) {
   const R = 6371, rad = x => x * Math.PI / 180;
@@ -16,17 +29,137 @@ function distanceKm(a, b) {
   const q = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(q));
 }
-const communeChoisie = () => LOCALITES.find(l => l[0] === state.commune) || null;
+/** Point de départ des distances : la position du navigateur, la commune choisie, ou null */
+function pointDepart() {
+  if (state.position) return state.position;
+  const l = LOCALITES.find(l => l[0] === state.commune);
+  return l ? { nom: l[0], lat: l[1], lon: l[2] } : null;
+}
+
+/* Communes fusionnées, quartiers et noms courts → localité de la liste (distances depuis celle-ci) */
+const ALIAS_COMMUNES = {
+  'Milvignes': 'Colombier', 'Bôle': 'Colombier', 'Val-de-Ruz': 'Cernier', 'Val-de-Travers': 'Môtiers',
+  'La Grande Béroche': 'Saint-Aubin-Sauges', 'Saint-Aubin': 'Saint-Aubin-Sauges', 'La Tène': 'Marin-Epagnier', 'Marin': 'Marin-Epagnier',
+  'Corcelles': 'Corcelles-Cormondrèche', 'Cormondrèche': 'Corcelles-Cormondrèche', 'Chézard': 'Chézard-Saint-Martin',
+  'Areuse': 'Boudry', 'Serrières': 'Neuchâtel', 'La Coudre': 'Neuchâtel', 'Chambrelien': 'Rochefort', 'Montézillon': 'Rochefort',
+};
+/** Clé de comparaison : sans accents, sans majuscules, tirets et apostrophes = espaces, « St » = « Saint » */
+const cleCommune = t => normalise(t).replace(/[-'’.]/g, ' ').replace(/\bste?\b/g, m => m === 'st' ? 'saint' : 'sainte').replace(/\s+/g, ' ').trim();
+
+/** Cherche une commune d'après ce qui a été tapé. Renvoie les localités possibles et le nom reconnu. */
+function trouverCommune(texte) {
+  const q = cleCommune(texte);
+  if (!q) return { cibles: [], saisi: null };
+  const tous = [...LOCALITES.map(l => l[0]), ...Object.keys(ALIAS_COMMUNES)];
+  let r = tous.filter(n => cleCommune(n) === q);
+  if (!r.length) r = tous.filter(n => cleCommune(n).startsWith(q));
+  if (!r.length) r = tous.filter(n => cleCommune(n).split(' ').some(m => m.startsWith(q)));
+  if (!r.length && q.length >= 4) r = tous.filter(n => cleCommune(n).includes(q));
+  const cibles = [...new Set(r.map(n => ALIAS_COMMUNES[n] || n))];
+  return { cibles, saisi: cibles.length === 1 ? r[0] : null };
+}
 
 function brancherCommune() {
-  const sel = $('#commune');
-  sel.replaceChildren(h('option', { value: '' }, 'Choisir une commune'), ...LOCALITES.map(l => h('option', { value: l[0] }, l[0])));
-  sel.value = communeChoisie() ? state.commune : '';
-  sel.addEventListener('change', () => {
-    state.commune = sel.value || null; state.lieuActif = null;
-    lsSet('saison-ne.commune', state.commune);
+  const champ = $('#commune'), effacer = $('#commune-effacer');
+  const noms = [...LOCALITES.map(l => l[0]), ...Object.keys(ALIAS_COMMUNES)].sort((a, b) => a.localeCompare(b, 'fr'));
+  $('#communes').replaceChildren(...noms.map(n => h('option', { value: n })));
+  if (!LOCALITES.some(l => l[0] === state.commune)) state.commune = null;
+  champ.value = state.commune || '';
+  const majBouton = () => { effacer.hidden = !champ.value; };
+  majBouton();
+
+  const appliquer = (nom, note, erreur) => {
+    const pareil = !state.position && nom === state.commune && note === state.communeNote && erreur === state.communeErreur;
+    state.commune = nom; state.communeNote = note || null; state.communeErreur = erreur || null; state.position = null;
+    champ.setAttribute('aria-invalid', String(!!erreur));
+    if (pareil && !erreur) return;
+    state.lieuActif = null;
+    lsSet('saison-ne.commune', nom);
     renderCarte(); renderListeLieux();
+  };
+  const valider = () => {
+    const t = champ.value.trim();
+    if (!t) { appliquer(null); return; }
+    const { cibles, saisi } = trouverCommune(t);
+    if (cibles.length === 1) {
+      // commune fusionnée ou quartier : on garde le nom tapé et on précise d'où partent les distances
+      const autreNom = saisi && ALIAS_COMMUNES[saisi] && !cleCommune(cibles[0]).startsWith(cleCommune(saisi));
+      const note = autreNom ? `pour ${saisi}` : null;
+      champ.value = autreNom ? saisi : cibles[0]; majBouton();
+      appliquer(cibles[0], note);
+    } else if (cibles.length > 1) {
+      appliquer(null, null, `Plusieurs communes correspondent à « ${t} » : ${cibles.slice(0, 5).join(', ')}. Précisez votre choix.`);
+    } else {
+      appliquer(null, null, `« ${t} » ne figure pas dans la liste. Choisissez la commune la plus proche parmi les suggestions.`);
+    }
+  };
+  champ.addEventListener('input', () => {
+    majBouton();
+    // choix dans les suggestions (ou nom tapé en entier) : on trie tout de suite
+    const q = cleCommune(champ.value);
+    if (q && noms.some(n => cleCommune(n) === q)) valider();
   });
+  champ.addEventListener('change', valider);
+  champ.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); valider(); }
+    if (ev.key === 'Escape' && champ.value) { ev.preventDefault(); champ.value = ''; majBouton(); appliquer(null); }
+  });
+  effacer.addEventListener('click', () => { champ.value = ''; majBouton(); appliquer(null); champ.focus(); });
+  brancherPosition(champ, majBouton);
+}
+
+/** Localité de la liste la plus proche d'un point, avec sa distance en km */
+function localiteProche(lat, lon) {
+  return LOCALITES.map(l => ({ nom: l[0], km: distanceKm([lat, lon], [l[1], l[2]]) })).sort((a, b) => a.km - b.km)[0];
+}
+
+/* « Utiliser ma position » : la position reste dans le navigateur (ni envoyée, ni enregistrée) */
+function brancherPosition(champ, majBouton) {
+  const bouton = $('#ma-position');
+  if (!bouton || !('geolocation' in navigator)) return;
+  bouton.hidden = false;
+  const finir = () => { bouton.disabled = false; bouton.removeAttribute('aria-busy'); };
+  bouton.addEventListener('click', () => {
+    bouton.disabled = true; bouton.setAttribute('aria-busy', 'true');
+    $('#place-status').classList.remove('erreur');
+    $('#place-status').textContent = 'Recherche de votre position…';
+    navigator.geolocation.getCurrentPosition(pos => {
+      finir();
+      const lat = pos.coords.latitude, lon = pos.coords.longitude, proche = localiteProche(lat, lon);
+      state.position = { nom: 'votre position', lat, lon, ici: true };
+      state.commune = null; state.communeErreur = null; state.lieuActif = null;
+      state.communeNote = proche.km > 25 ? 'vous semblez être hors du canton' : 'près de ' + proche.nom;
+      lsSet('saison-ne.commune', null);
+      champ.value = ''; champ.setAttribute('aria-invalid', 'false'); majBouton();
+      renderCarte(); renderListeLieux();
+    }, err => {
+      finir();
+      state.position = null;
+      state.communeErreur = (err.code === 1
+        ? 'Vous n’avez pas autorisé l’accès à votre position.'
+        : 'Votre position n’a pas pu être trouvée.')
+        + (state.commune ? ` Les lieux restent triés depuis ${state.commune}.` : ' Indiquez plutôt votre commune.');
+      renderCarte(); renderListeLieux();
+      champ.focus();
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+  });
+}
+
+/** Phrase lue par les lecteurs d'écran (et affichée) après chaque changement de commune ou de filtre */
+function majStatutLieux(n) {
+  const st = $('#place-status'), d = pointDepart();
+  let txt;
+  if (state.communeErreur) txt = state.communeErreur;
+  else {
+    const filtre = state.typeLieu === 'tout' ? '' : ` (${TYPES_LIEUX[state.typeLieu].nom.toLowerCase()})`;
+    const nb = (n === 0 ? 'Aucun lieu' : n === 1 ? '1 lieu' : n + ' lieux') + filtre;
+    txt = n === 0 ? `${nb} pour l’instant.`
+      : !d ? `${nb}. Indiquez votre commune pour les trier du plus proche au plus loin.`
+      : `${nb} ${n > 1 ? 'triés' : 'trié'} du plus proche au plus loin de ${d.nom}${state.communeNote ? ' (' + state.communeNote + ')' : ''}. Distances à vol d’oiseau.`
+        + (d.ici ? ' Votre position reste sur cet appareil.' : '');
+  }
+  st.classList.toggle('erreur', !!state.communeErreur);
+  if (st.textContent !== txt) st.textContent = txt;   // pas de nouvelle annonce si rien n'a changé
 }
 
 function tousLesLieux() {
@@ -46,7 +179,12 @@ function positionsPins(lieux) {
 
 function renderCarte() {
   const lieux = tousLesLieux();
-  const svg = s('svg', { viewBox: MAP.viewBox, class: 'map', role: 'group', 'aria-label': 'Carte du canton de Neuchâtel avec les lieux de vente' },
+  const c = pointDepart();
+  const nbVisibles = lieux.filter(l => l.lat && (state.typeLieu === 'tout' || state.typeLieu === l.type)).length;
+  const svg = s('svg', {
+    viewBox: MAP.viewBox, class: 'map', role: 'group',
+    'aria-label': `Carte du canton de Neuchâtel : ${nbVisibles} lieu${nbVisibles > 1 ? 'x' : ''} de vente. Chaque point ouvre le lieu dans la liste.`,
+  },
     s('rect', { width: MAP.w, height: MAP.h, fill: '#FFFDF7' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
     s('path', { class: 'canton', d: MAP.canton }),
@@ -62,20 +200,24 @@ function renderCarte() {
     svg.append(s('circle', { class: 'ville-dot', cx: x, cy: y, r: v.rang === 1 ? 3.5 : 2.5 }));
     svg.append(s('text', { class: 'ville' + (v.rang === 1 ? '' : ' r2'), x: x + v.dx, y: y + v.dy, 'text-anchor': v.ancre, text: v.nom }));
   });
-  const c = communeChoisie();
-  if (c) {
-    const [x, y] = projeter(c[1], c[2]);
-    svg.append(s('g', { class: 'moi', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` },
+  const [mx, my] = c ? projeter(c.lat, c.lon) : [0, 0];
+  const surCarte = c && mx > 0 && mx < MAP.w && my > 0 && my < MAP.h;   // une position hors du canton n'est pas dessinée
+  if (surCarte) {
+    svg.append(s('g', { class: 'moi', transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)})` },
       s('circle', { r: 16, class: 'moi-halo' }), s('circle', { r: 5, class: 'moi-core' }),
-      s('text', { x: 0, y: 32, 'text-anchor': 'middle', text: c[0] })));
+      s('text', { x: 0, y: 32, 'text-anchor': 'middle', text: c.ici ? 'Vous' : c.nom, 'aria-hidden': 'true' })));
   }
   const pins = s('g', { class: 'pins' });
   positionsPins(lieux).forEach(({ l, x, y }) => {
     const visible = state.typeLieu === 'tout' || state.typeLieu === l.type;
+    const km = c ? ', à ' + kmTexte(distanceKm([c.lat, c.lon], [l.lat, l.lon])) : '';
+    // nom accessible : « Marché de Neuchâtel, marché, Neuchâtel, à 2,3 km » ; les points filtrés sont cachés aux lecteurs d'écran
     const g = s('g', {
       class: 'pin' + (state.lieuActif === l.id ? ' on' : '') + (visible ? '' : ' dim'), transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
-      tabindex: visible ? '0' : '-1', role: 'button', 'aria-label': `${l.nom}, ${l.localite}`, 'data-id': l.id,
+      tabindex: visible ? '0' : '-1', role: 'button', 'aria-pressed': String(state.lieuActif === l.id), 'aria-hidden': visible ? null : 'true',
+      'aria-label': `${l.nom}, ${TYPES_LIEUX[l.type].un.toLowerCase()}, ${l.localite}${km}`, 'data-id': l.id,
     },
+      s('circle', { class: 'cible', r: 22 }),     // zone de clic plus grande que le point (doigts)
       s('circle', { class: 'halo', r: 13 }),
       s('circle', { class: 'core', r: 8, fill: TYPES_LIEUX[l.type].c }),
       s('text', { x: x > MAP.w * 0.72 ? -14 : 14, y: 5, 'text-anchor': x > MAP.w * 0.72 ? 'end' : 'start', text: l.nom }));
@@ -87,8 +229,8 @@ function renderCarte() {
   // le lieu actif passe au-dessus des autres
   const actif = pins.querySelector('.pin.on'); if (actif) pins.append(actif);
   svg.append(pins);
-  if (c) {   // traits vers les 3 lieux les plus proches
-    const [cx, cy] = projeter(c[1], c[2]);
+  if (surCarte) {   // traits vers les 3 lieux les plus proches
+    const cx = mx, cy = my;
     const proches = positionsPins(lieux).filter(p => state.typeLieu === 'tout' || p.l.type === state.typeLieu)
       .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy)).slice(0, 3);
     const g = s('g', { class: 'liens' });
@@ -99,8 +241,31 @@ function renderCarte() {
     svg.insertBefore(g, pins);
   }
   $('#map').replaceChildren(svg);
+  brancherSynchro();
 }
 let carteVue = false;
+
+/* Survol ou focus d'un lieu dans la liste → son point s'allume sur la carte, et inversement */
+let synchroBranchee = false;
+function brancherSynchro() {
+  if (synchroBranchee) return;
+  synchroBranchee = true;
+  const marquer = (id, on) => {
+    if (!id) return;
+    document.querySelector(`#map .pin[data-id="${CSS.escape(id)}"]`)?.classList.toggle('survol', on);
+    document.getElementById('lieu-' + id)?.classList.toggle('survol', on);
+  };
+  const suivre = (conteneur, idDe) => {
+    let actuel = null;
+    const poser = id => { marquer(actuel, false); actuel = id; marquer(id, true); };
+    conteneur.addEventListener('mouseover', ev => poser(idDe(ev.target)));
+    conteneur.addEventListener('mouseleave', () => poser(null));
+    conteneur.addEventListener('focusin', ev => poser(idDe(ev.target)));
+    conteneur.addEventListener('focusout', ev => { if (!conteneur.contains(ev.relatedTarget)) poser(null); });
+  };
+  suivre($('#place-list'), el => el.closest('.place')?.id.replace(/^lieu-/, '') || null);
+  suivre($('#map'), el => el.closest('.pin:not(.dim)')?.dataset.id || null);
+}
 /** Les épingles ne « tombent » plus (animation retirée pour un site plus calme) */
 function tomberEpingles() {}
 
@@ -132,29 +297,50 @@ function renderChipsLieux() {
   const lieux = tousLesLieux();
   const options = [['tout', 'Tout', lieux.length], ...Object.entries(TYPES_LIEUX).map(([id, t]) => [id, t.nom, lieux.filter(l => l.type === id).length])];
   $('#place-chips').replaceChildren(...options.filter(o => o[2]).map(([id, label, n]) => h('button', {
-    class: 'chip', type: 'button', 'aria-pressed': String(state.typeLieu === id),
-    onclick: () => { state.typeLieu = id; state.lieuActif = null; renderChipsLieux(); renderCarte(); renderListeLieux(); },
+    class: 'chip', type: 'button', 'aria-pressed': String(state.typeLieu === id), 'data-type': id,
+    onclick: () => filtrerLieux(id, true),
   }, id !== 'tout' ? h('span', { class: 'dot', style: `--c:${TYPES_LIEUX[id].c};width:10px;height:10px;align-self:center` }) : null, label, h('span', { class: 'n' }, n))));
 }
 
+function filtrerLieux(id, garderFocus) {
+  // un message d'erreur de position ne reste pas affiché ; celui d'une commune inconnue, si (le champ est encore faux)
+  if ($('#commune').getAttribute('aria-invalid') !== 'true') state.communeErreur = null;
+  state.typeLieu = id; state.lieuActif = null;
+  renderChipsLieux(); renderCarte(); renderListeLieux();
+  // les boutons sont recréés : on remet le focus sur le même filtre pour ne pas perdre la place au clavier
+  if (garderFocus) $(`#place-chips [data-type="${id}"]`)?.focus();
+}
+
 function renderListeLieux() {
-  const c = communeChoisie();
+  const c = pointDepart();
   let lieux = tousLesLieux().filter(l => state.typeLieu === 'tout' || state.typeLieu === l.type)
-    .map(l => ({ ...l, km: c && l.lat ? distanceKm([c[1], c[2]], [l.lat, l.lon]) : null }));
+    .map(l => ({ ...l, km: c && l.lat ? distanceKm([c.lat, c.lon], [l.lat, l.lon]) : null }));
   if (c) lieux = lieux.sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
+  if (!lieux.length) {
+    const t = TYPES_LIEUX[state.typeLieu];
+    $('#place-list').replaceChildren(h('li', { class: 'place-vide' },
+      h('p', null, `Aucun lieu « ${t ? t.nom.toLowerCase() : state.typeLieu} » pour l’instant.`),
+      h('button', { type: 'button', class: 'chip', onclick: () => filtrerLieux('tout', false) }, 'Voir tous les lieux')));
+    majStatutLieux(0);
+    return;
+  }
   $('#place-list').replaceChildren(...lieux.map(l => {
     const t = TYPES_LIEUX[l.type];
-    const itin = l.adresse ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
+    const itin = l.adresse ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
     return h('li', { class: 'place' + (state.lieuActif === l.id ? ' on' : ''), id: 'lieu-' + l.id },
-      h('h3', null, l.lat ? h('button', { type: 'button', 'aria-pressed': String(state.lieuActif === l.id), onclick: () => choisirLieu(l.id, false) }, l.nom) : l.nom),
-      h('div', { class: 'where' }, h('span', { class: 'type', style: `--c:${t.c}` }, h('i'), t.un), h('span', null, l.localite), l.km !== null && l.km !== undefined ? h('span', null, `à ${l.km < 1 ? 'moins de 1' : Math.round(l.km)} km`) : null, badgeJour(l)),
+      h('h3', null, l.lat ? h('button', { type: 'button', 'aria-pressed': String(state.lieuActif === l.id), onclick: () => choisirLieu(l.id, false) },
+        l.nom, h('span', { class: 'visually-hidden' }, ', montrer sur la carte')) : l.nom),
+      h('div', { class: 'where' }, h('span', { class: 'type', style: `--c:${t.c}` }, h('i'), t.un), h('span', null, l.localite), l.km !== null && l.km !== undefined
+        ? h('span', { class: 'dist' }, 'à ' + kmTexte(l.km), h('span', { class: 'visually-hidden' }, ' à vol d’oiseau'), h('span', { class: 'temps' }, ' · ' + tempsTexte(l.km)))
+        : null, badgeJour(l)),
       l.horaires ? h('p', null, l.horaires) : null,
       l.produits ? h('p', { style: 'color:var(--ink-soft)' }, l.produits) : null,
       h('div', { class: 'links' },
-        l.site ? h('a', { href: l.site }, 'Site web') : null,
-        itin ? h('a', { href: itin }, 'Itinéraire') : null,
-        l.tel ? h('span', null, 'Tél. ' + l.tel) : null,
+        itin ? h('a', { class: 'action principale', href: itin, target: '_blank', rel: 'noopener', 'aria-label': `Itinéraire vers ${l.nom} (Google Maps, nouvel onglet)` }, 'Itinéraire') : null,
+        l.site ? h('a', { class: 'action', href: l.site, target: '_blank', rel: 'noopener', 'aria-label': `Site web de ${l.nom} (nouvel onglet)` }, 'Site web') : null,
+        l.tel ? h('a', { class: 'action', href: lienTel(l.tel), 'aria-label': `Appeler ${l.nom} au ${l.tel}` }, 'Tél. ' + l.tel) : null,
       ),
       h('p', { class: 'src' }, l.source || SOURCE_LIEUX));
   }));
+  majStatutLieux(lieux.length);
 }

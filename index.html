@@ -132,13 +132,29 @@
         <p>Nous avons relevé des marchés, des self-services à la ferme et des paniers dans tout le canton. Choisissez votre commune pour voir les adresses les plus proches. <strong>Les horaires changent</strong> : vérifiez avant de vous déplacer.</p>
       </div>
       <div class="place-tools">
-        <label class="commune"><span>Près de chez moi</span><select id="commune"></select></label>
-        <div class="chips" id="place-chips" role="group" aria-label="Filtrer les lieux"></div>
+        <div class="commune" role="search" aria-label="Lieux près de chez moi">
+          <label for="commune">Près de chez moi</label>
+          <div class="commune-champ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            <input id="commune" type="text" list="communes" autocomplete="off" spellcheck="false" enterkeyhint="search"
+                   placeholder="Votre commune, ex. Peseux" aria-describedby="place-status">
+            <button type="button" class="commune-effacer" id="commune-effacer" aria-label="Effacer la commune" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <datalist id="communes"></datalist>
+          <button type="button" class="ma-position" id="ma-position" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            Utiliser ma position
+          </button>
+        </div>
+        <div class="chips" id="place-chips" role="group" aria-label="Filtrer les lieux par type"></div>
       </div>
+      <p class="place-status" id="place-status" role="status" aria-live="polite"></p>
       <div class="places">
         <div class="map-box">
           <div id="map"></div>
-          <p class="map-note"><strong>Points placés au village.</strong> L’adresse exacte est dans la liste.</p>
+          <p class="map-note"><strong>Points placés au village.</strong> L’adresse exacte est dans la liste. Cliquez sur un point pour afficher le lieu.</p>
         </div>
         <div>
           <ul class="place-list" id="place-list"></ul>
