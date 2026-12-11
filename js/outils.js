@@ -58,7 +58,7 @@ function illu(p, cls) {
     if (cadrage) img.style.objectPosition = cadrage;   // ex. '50% 80%' : le produit est en bas de la photo
     // Petites pastilles (autocollants, calendrier, ingrédients) : vignette légère de 240 px,
     // chargée seulement à l'approche de l'écran. Vedettes et fiche : la grande photo.
-    const petite = cls === 'ill-sticker' || cls === 'ill-row' || cls === 'ill-ing';
+    const petite = cls === 'ill-sticker' || cls === 'ill-row' || cls === 'ill-ing' || cls === 'ill-idea';
     if (petite) { img.width = img.height = 240; img.loading = 'lazy'; }
     else if (cls !== 'ill-fiche') { img.width = img.height = 560; }
     if (!petite || typeof VIGNETTES === 'undefined' || !VIGNETTES) img.src = grande;
