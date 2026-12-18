@@ -183,7 +183,7 @@ function renderCarte() {
   const nbVisibles = lieux.filter(l => l.lat && (state.typeLieu === 'tout' || state.typeLieu === l.type)).length;
   const svg = s('svg', {
     viewBox: MAP.viewBox, class: 'map', role: 'group',
-    'aria-label': `Carte du canton de Neuchâtel : ${nbVisibles} lieu${nbVisibles > 1 ? 'x' : ''} de vente. Chaque point ouvre le lieu dans la liste.`,
+    'aria-label': `Carte du canton de Neuchâtel : ${nbVisibles} lieu${nbVisibles > 1 ? 'x' : ''} de vente. Chaque point affiche le lieu sous la carte.`,
   },
     s('rect', { width: MAP.w, height: MAP.h, fill: '#FFFEFA' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
@@ -276,11 +276,51 @@ let lieuxTous = false;
 function choisirLieu(id, depuisCarte) {
   state.lieuActif = state.lieuActif === id && !depuisCarte ? null : id;
   renderCarte(); renderListeLieux();
-  const li = document.getElementById('lieu-' + id);
-  if (!li) return;
-  if (depuisCarte) li.scrollIntoView({ block: 'center', behavior: REDUCE ? 'auto' : 'smooth' });
-  li.querySelector('.place-tete')?.focus({ preventScroll: true });   // la liste est redessinée : on rend le focus à la ligne
+  const panneau = $('#lieu-choisi');
+  if (!state.lieuActif) { document.getElementById('lieu-' + id)?.querySelector('.place-tete')?.focus({ preventScroll: true }); return; }
+  // le détail s'affiche juste sous la carte : on le met à l'écran et on y place le focus (le titre est annoncé)
+  panneau.scrollIntoView({ block: 'nearest', behavior: REDUCE ? 'auto' : 'smooth' });
+  $('#lieu-choisi-h')?.focus({ preventScroll: true });
 }
+
+/** Ferme le panneau « lieu choisi » et rend le focus au point de la carte */
+function fermerLieu() {
+  const id = state.lieuActif;
+  state.lieuActif = null;
+  renderCarte(); renderListeLieux();
+  (document.querySelector(`#map .pin[data-id="${CSS.escape(id || '')}"]`) || $('#map .pin'))?.focus({ preventScroll: true });
+}
+
+/** Panneau « lieu choisi », entre la carte et la liste */
+function renderLieuChoisi(l, km) {
+  const panneau = $('#lieu-choisi');
+  if (!l) { panneau.hidden = true; panneau.replaceChildren(); return; }
+  const t = TYPES_LIEUX[l.type], badge = badgeJour(l);
+  const itin = l.adresse ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
+  const so = l.source || SOURCE_LIEUX;
+  panneau.replaceChildren(
+    h('div', { class: 'lieu-tete' },
+      h('span', { class: 'point', style: `--c:${t.c}`, 'aria-hidden': 'true' }),
+      h('div', { class: 'lieu-titre' },
+        h('h3', { id: 'lieu-choisi-h', tabindex: '-1' }, l.nom),
+        h('p', { class: 'sous' }, t.un, ' · ' + l.localite)),
+      badge,
+      h('button', { type: 'button', class: 'lieu-fermer', 'aria-label': 'Fermer le détail de ' + l.nom, onclick: fermerLieu },
+        s('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.6', 'stroke-linecap': 'round', 'aria-hidden': 'true' }, s('path', { d: 'M6 6l12 12M18 6L6 18' })))),
+    h('div', { class: 'lieu-corps' },
+      h('div', { class: 'lieu-infos' },
+        km !== null && km !== undefined ? h('p', { class: 'temps' }, 'À vol d’oiseau : ' + kmTexte(km) + ', ' + tempsTexte(km) + '.') : null,
+        l.adresse ? h('p', null, l.adresse) : null,
+        l.horaires ? h('p', null, l.horaires) : null,
+        l.produits ? h('p', { class: 'produits' }, l.produits) : null,
+        so !== sourceCommuneLieux ? h('p', { class: 'src' }, so) : null),
+      h('div', { class: 'links' },
+        itin ? h('a', { class: 'action principale', href: itin, target: '_blank', rel: 'noopener', 'aria-label': `Itinéraire vers ${l.nom} (Google Maps, nouvel onglet)` }, 'Itinéraire') : null,
+        l.site ? h('a', { class: 'action', href: l.site, target: '_blank', rel: 'noopener', 'aria-label': `Site web de ${l.nom} (nouvel onglet)` }, 'Site web') : null,
+        l.tel ? h('a', { class: 'action', href: lienTel(l.tel), 'aria-label': `Appeler ${l.nom} au ${l.tel}` }, 'Tél. ' + l.tel) : null)));
+  panneau.hidden = false;
+}
+let sourceCommuneLieux = SOURCE_LIEUX;
 
 function badgeJour(l) {
   if (!l.jours) return null;
@@ -325,6 +365,7 @@ function renderListeLieux() {
     $('#place-list').replaceChildren(h('li', { class: 'place-vide' },
       h('p', null, `Aucun lieu « ${t ? t.nom.toLowerCase() : state.typeLieu} » pour l’instant.`),
       h('button', { type: 'button', class: 'chip', onclick: () => filtrerLieux('tout', false) }, 'Voir tous les lieux')));
+    renderLieuChoisi(null);
     majStatutLieux(0);
     return;
   }
@@ -334,29 +375,19 @@ function renderListeLieux() {
   const sourceCommune = Object.keys(sources).sort((a, b) => sources[b] - sources[a])[0];
   let nbMontres = lieuxTous || lieux.length <= LIEUX_DEPART + 2 ? lieux.length : LIEUX_DEPART;
   nbMontres = Math.max(nbMontres, lieux.findIndex(l => l.id === state.lieuActif) + 1);   // un lieu choisi sur la carte doit être dans la liste
+  sourceCommuneLieux = sourceCommune;
+  renderLieuChoisi(lieux.find(l => l.id === state.lieuActif), lieux.find(l => l.id === state.lieuActif)?.km);
   const lignes = lieux.slice(0, nbMontres).map(l => {
-    const t = TYPES_LIEUX[l.type], ouvert = state.lieuActif === l.id, idDetail = 'detail-' + l.id;
-    const itin = l.adresse ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
-    const so = l.source || SOURCE_LIEUX;
+    const t = TYPES_LIEUX[l.type], choisi = state.lieuActif === l.id;
     const badge = badgeJour(l);
-    return h('li', { class: 'place' + (ouvert ? ' on' : ''), id: 'lieu-' + l.id },
-      h('h3', null, h('button', { type: 'button', class: 'place-tete', 'aria-expanded': String(ouvert), 'aria-controls': idDetail, onclick: () => choisirLieu(l.id, false) },
+    return h('li', { class: 'place' + (choisi ? ' on' : ''), id: 'lieu-' + l.id },
+      h('h3', null, h('button', { type: 'button', class: 'place-tete', 'aria-expanded': String(choisi), 'aria-controls': 'lieu-choisi', onclick: () => choisirLieu(l.id, false) },
         h('span', { class: 'point', style: `--c:${t.c}`, 'aria-hidden': 'true' }),
         h('span', { class: 'tete-texte' },
           h('span', { class: 'nom' }, l.nom),
           h('span', { class: 'sous' }, t.un, ' · ' + l.localite,
             l.km !== null && l.km !== undefined ? h('span', { class: 'dist' }, ' · ' + kmTexte(l.km), h('span', { class: 'visually-hidden' }, ' à vol d’oiseau')) : null)),
-        badge, h('span', { class: 'chevron', 'aria-hidden': 'true' }))),
-      h('div', { class: 'place-detail', id: idDetail, role: 'region', 'aria-label': 'Détails de ' + l.nom, hidden: !ouvert },
-        l.km !== null && l.km !== undefined ? h('p', { class: 'temps' }, 'À vol d’oiseau : ' + kmTexte(l.km) + ', ' + tempsTexte(l.km) + '.') : null,
-        l.adresse ? h('p', null, l.adresse) : null,
-        l.horaires ? h('p', null, l.horaires) : null,
-        l.produits ? h('p', { style: 'color:var(--ink-soft)' }, l.produits) : null,
-        h('div', { class: 'links' },
-          itin ? h('a', { class: 'action principale', href: itin, target: '_blank', rel: 'noopener', 'aria-label': `Itinéraire vers ${l.nom} (Google Maps, nouvel onglet)` }, 'Itinéraire') : null,
-          l.site ? h('a', { class: 'action', href: l.site, target: '_blank', rel: 'noopener', 'aria-label': `Site web de ${l.nom} (nouvel onglet)` }, 'Site web') : null,
-          l.tel ? h('a', { class: 'action', href: lienTel(l.tel), 'aria-label': `Appeler ${l.nom} au ${l.tel}` }, 'Tél. ' + l.tel) : null),
-        so !== sourceCommune ? h('p', { class: 'src' }, so) : null));
+        badge)));
   });
   if (nbMontres < lieux.length) {
     const reste = lieux.length - nbMontres;
