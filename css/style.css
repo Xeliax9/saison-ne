@@ -370,11 +370,10 @@ section.block#calendrier { padding: 56px 0; }
 #calendrier .cal-tools { margin-bottom: 12px; }
 
 /* ---------- Lieux ---------- */
-.places { display: grid; gap: 20px; max-width: 1100px; margin: 0 auto; }
+.places { display: grid; gap: 20px; }
 .map-box { border-radius: var(--radius); overflow: hidden; background: var(--paper); border: 1px solid var(--line); }
 .map-box svg { display: block; width: 100%; height: auto; }
-/* carte + note tiennent dans 70 % de la hauteur de l’écran (proportions 900 × 695) */
-@media (min-width: 701px) { .map-box { width: 100%; max-width: calc((70vh - 44px) * 1.295); margin: 0 auto; } }
+/* carte panoramique sur toute la largeur du contenu (cadre 830 × 500 sur ordinateur, 830 × 622 sur téléphone : voir cadreCarte() dans js/carte.js) */
 .map .voisins { fill: var(--neutre); stroke: var(--paper); stroke-width: 1; }
 .map .canton { fill: var(--leaf-soft); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
 .map .communes { fill: none; stroke: var(--stone-deep); stroke-opacity: .3; stroke-width: .7; }

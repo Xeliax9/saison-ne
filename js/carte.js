@@ -177,15 +177,23 @@ function positionsPins(lieux) {
   return pts;
 }
 
+// Cadrage de la carte : panoramique sur ordinateur (≈ 1,66:1), plus haut sur téléphone (4:3).
+// Il couvre tout le canton et les points des lieux (x 183–758, y 152–539 dans le repère de MAP) en coupant les zones vides.
+const CADRE_PHONE = window.matchMedia ? window.matchMedia('(max-width: 700px)') : null;
+function cadreCarte() { return CADRE_PHONE && CADRE_PHONE.matches ? [30, 20, 830, 622] : [30, 100, 830, 500]; }
+let cadreActuel = null;
+if (CADRE_PHONE && CADRE_PHONE.addEventListener) CADRE_PHONE.addEventListener('change', () => { if (document.querySelector('#carte svg.map, .map-box svg.map')) renderCarte(); });
+
 function renderCarte() {
+  const [vx, vy, vw, vh] = cadreCarte();
   const lieux = tousLesLieux();
   const c = pointDepart();
   const nbVisibles = lieux.filter(l => l.lat && (state.typeLieu === 'tout' || state.typeLieu === l.type)).length;
   const svg = s('svg', {
-    viewBox: MAP.viewBox, class: 'map', role: 'group',
+    viewBox: `${vx} ${vy} ${vw} ${vh}`, class: 'map', role: 'group',
     'aria-label': `Carte du canton de Neuchâtel : ${nbVisibles} lieu${nbVisibles > 1 ? 'x' : ''} de vente. Chaque point affiche le lieu sous la carte.`,
   },
-    s('rect', { width: MAP.w, height: MAP.h, fill: '#FFFEFA' }),
+    s('rect', { x: vx - 50, y: vy - 50, width: vw + 100, height: vh + 100, fill: '#FFFEFA' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
     s('path', { class: 'canton', d: MAP.canton }),
     s('path', { class: 'communes', d: MAP.communes }),
@@ -193,7 +201,9 @@ function renderCarte() {
   const lac = projeter(46.905, 6.86);
   svg.append(s('text', { class: 'eau', x: lac[0], y: lac[1], 'text-anchor': 'middle', transform: `rotate(-38 ${lac[0]} ${lac[1]})`, text: 'Lac de Neuchâtel' }));
   [['France', 47.13, 6.53], ['Vaud', 46.84, 6.56], ['Berne', 47.165, 7.06]].forEach(([t, la, lo]) => {
-    const [x, y] = projeter(la, lo); svg.append(s('text', { class: 'pays', x, y, 'text-anchor': 'middle', text: t, 'aria-hidden': 'true' }));
+    const [x, y] = projeter(la, lo);
+    if (x < vx + 30 || x > vx + vw - 30 || y < vy + 14 || y > vy + vh - 6) return;   // hors cadre : pas d'étiquette coupée
+    svg.append(s('text', { class: 'pays', x, y, 'text-anchor': 'middle', text: t, 'aria-hidden': 'true' }));
   });
   VILLES.forEach(v => {
     const [x, y] = projeter(v.lat, v.lon);
@@ -201,7 +211,7 @@ function renderCarte() {
     svg.append(s('text', { class: 'ville' + (v.rang === 1 ? '' : ' r2'), x: x + v.dx, y: y + v.dy, 'text-anchor': v.ancre, text: v.nom }));
   });
   const [mx, my] = c ? projeter(c.lat, c.lon) : [0, 0];
-  const surCarte = c && mx > 0 && mx < MAP.w && my > 0 && my < MAP.h;   // une position hors du canton n'est pas dessinée
+  const surCarte = c && mx > vx && mx < vx + vw && my > vy && my < vy + vh;   // une position hors du canton n'est pas dessinée
   if (surCarte) {
     svg.append(s('g', { class: 'moi', transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)})` },
       s('circle', { r: 16, class: 'moi-halo' }), s('circle', { r: 5, class: 'moi-core' }),
