@@ -19,6 +19,7 @@ Lu automatiquement par Claude Code au début de chaque session. Le tenir à jour
 - Recettes : colonne quantités large (`minmax(108px, auto)`), conversion auto `≥ 1000 g → kg` et `≥ 10 dl → l`, étapes cochables en cliquant sur toute la ligne (pastille numérotée incluse dans `<button class="step">`).
 - Animations actives par défaut (beaucoup de PC Windows coupent les « effets d'animation », ce qui désactivait tout), mais seulement discrètes (≤ 250 ms, sans rebond ni cercle) : couleurs au survol, pastille des mois, fondus de la recette, du titre du mois et de la fiche, étape barrée. Bouton « Animations » en bas de page pour les couper (classe `calme` sur `<html>`).
 - Forcer les couleurs claires (`color-scheme: light`) : en mode sombre, la fiche devenait illisible.
+- Lieux de vente : liste en accordéon compact (un bouton `aria-expanded` par lieu, un seul ouvert), 8 lieux au départ puis « Voir les autres », source commune affichée une fois sous la liste (une source différente reste dans le détail du lieu), carte collante à partir de 901 px.
 - Photos : `photos/<id>.jpg` (principale, crédit dans `donnees/photos.js`), `photos/<id>-2.jpg`, `-3.jpg` (crédits dans `donnees/galerie.js`), et `photos/petites/<id>.jpg` (vignette 240×240). Navigation clavier `←` / `→` dans la galerie de la fiche et retour du focus à la fermeture. Sans photo, `js/dessins.js` dessine le produit en SVG.
 - `outils/construire_artifact.py` assemble tout en une page pour l'aperçu Claude (artifact) ; inutile pour GitHub Pages.
 
