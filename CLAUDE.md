@@ -29,7 +29,7 @@ Lu automatiquement par Claude Code au début de chaque session. Le tenir à jour
 
 ## À vérifier / en cours
 - Site en ligne : https://xeliax9.github.io/saison-ne/ (dépôt public github.com/Xeliax9/saison-ne). `docs/` (documents de cours) est exclu du dépôt.
-- Photos (4.12.2026) : **refonte terminée** pour les 83 produits (231 photos naturelles Wikimedia Commons, 2 à 3 par produit, max 1600 px paysage, crédits complets dans `donnees/photos.js` et `donnees/galerie.js` + 83 vignettes 240 px dans `photos/petites/` avec `VIGNETTES = true`).
+- Photos (4.12.2026) : **refonte terminée** pour les 83 produits (231 photos naturelles Wikimedia Commons, 2 à 3 par produit, max 1200 px paysage, JPEG progressif qualité 78 sans métadonnées (≈ 200 Ko par photo), crédits complets dans `donnees/photos.js` et `donnees/galerie.js` + 83 vignettes 240 px dans `photos/petites/` avec `VIGNETTES = true`).
 - Saisons des **fruits** indicatives : à vérifier avec le tableau SSN/WWF.
 - Deux écarts relevés avec gemuese.ch : courge et pois mange-tout.
 - Horaires des lieux de vente relevés les 6.11 et 4.12.2026 : à confirmer, notamment après la visite chez le maraîcher.
