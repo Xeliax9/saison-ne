@@ -177,23 +177,25 @@ function positionsPins(lieux) {
   return pts;
 }
 
-// Cadrage de la carte : panoramique sur ordinateur (≈ 1,66:1), plus haut sur téléphone (4:3).
-// Il couvre tout le canton et les points des lieux (x 183–758, y 152–539 dans le repère de MAP) en coupant les zones vides.
+// Cadrage de départ : presque toute l'étendue de MAP (900 × 695), en panoramique sur ordinateur (3:2), en 4:3 sur téléphone.
+// Le zoom (molette, boutons, pincement) et le glissement modifient le viewBox ; ils restent dans ce cadre de départ.
 const CADRE_PHONE = window.matchMedia ? window.matchMedia('(max-width: 700px)') : null;
-function cadreCarte() { return CADRE_PHONE && CADRE_PHONE.matches ? [30, 20, 830, 622] : [30, 100, 830, 500]; }
-let cadreActuel = null;
-if (CADRE_PHONE && CADRE_PHONE.addEventListener) CADRE_PHONE.addEventListener('change', () => { if (document.querySelector('#carte svg.map, .map-box svg.map')) renderCarte(); });
+function cadreCarte() { return CADRE_PHONE && CADRE_PHONE.matches ? [0, 10, 900, 675] : [0, 30, 900, 600]; }
+const ZOOM_MAX = 6;
+let vue = null;                      // viewBox actuel [x, y, w, h] ; null = vue de départ
+if (CADRE_PHONE && CADRE_PHONE.addEventListener) CADRE_PHONE.addEventListener('change', () => { vue = null; if (document.querySelector('#map svg.map')) renderCarte(); });
 
 function renderCarte() {
   const [vx, vy, vw, vh] = cadreCarte();
+  const [ux, uy, uw, uh] = vue || cadreCarte();
   const lieux = tousLesLieux();
   const c = pointDepart();
   const nbVisibles = lieux.filter(l => l.lat && (state.typeLieu === 'tout' || state.typeLieu === l.type)).length;
   const svg = s('svg', {
-    viewBox: `${vx} ${vy} ${vw} ${vh}`, class: 'map', role: 'group',
+    viewBox: `${ux} ${uy} ${uw} ${uh}`, class: 'map', role: 'group',
     'aria-label': `Carte du canton de Neuchâtel : ${nbVisibles} lieu${nbVisibles > 1 ? 'x' : ''} de vente. Chaque point affiche le lieu sous la carte.`,
   },
-    s('rect', { x: vx - 50, y: vy - 50, width: vw + 100, height: vh + 100, fill: '#FFFEFA' }),
+    s('rect', { x: -300, y: -300, width: 1500, height: 1300, fill: '#FFFEFA' }),
     s('path', { class: 'voisins', d: MAP.voisins }),
     s('path', { class: 'canton', d: MAP.canton }),
     s('path', { class: 'communes', d: MAP.communes }),
@@ -207,13 +209,13 @@ function renderCarte() {
   });
   VILLES.forEach(v => {
     const [x, y] = projeter(v.lat, v.lon);
-    svg.append(s('circle', { class: 'ville-dot', cx: x, cy: y, r: v.rang === 1 ? 3.5 : 2.5 }));
-    svg.append(s('text', { class: 'ville' + (v.rang === 1 ? '' : ' r2'), x: x + v.dx, y: y + v.dy, 'text-anchor': v.ancre, text: v.nom }));
+    svg.append(s('circle', { class: 'ville-dot', cx: x, cy: y, r: v.rang === 1 ? 3.5 : 2.5, 'data-r': v.rang === 1 ? 3.5 : 2.5 }));
+    svg.append(s('text', { class: 'ville' + (v.rang === 1 ? '' : ' r2'), x: x + v.dx, y: y + v.dy, 'text-anchor': v.ancre, text: v.nom, 'data-x': x, 'data-y': y, 'data-dx': v.dx, 'data-dy': v.dy }));
   });
   const [mx, my] = c ? projeter(c.lat, c.lon) : [0, 0];
   const surCarte = c && mx > vx && mx < vx + vw && my > vy && my < vy + vh;   // une position hors du canton n'est pas dessinée
   if (surCarte) {
-    svg.append(s('g', { class: 'moi', transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)})` },
+    svg.append(s('g', { class: 'moi', 'data-x': mx.toFixed(1), 'data-y': my.toFixed(1), transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)})` },
       s('circle', { r: 16, class: 'moi-halo' }), s('circle', { r: 5, class: 'moi-core' }),
       s('text', { x: 0, y: 32, 'text-anchor': 'middle', text: c.ici ? 'Vous' : c.nom, 'aria-hidden': 'true' })));
   }
@@ -223,7 +225,7 @@ function renderCarte() {
     const km = c ? ', à ' + kmTexte(distanceKm([c.lat, c.lon], [l.lat, l.lon])) : '';
     // nom accessible : « Marché de Neuchâtel, marché, Neuchâtel, à 2,3 km » ; les points filtrés sont cachés aux lecteurs d'écran
     const g = s('g', {
-      class: 'pin' + (state.lieuActif === l.id ? ' on' : '') + (visible ? '' : ' dim'), transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
+      'data-x': x.toFixed(1), 'data-y': y.toFixed(1), class: 'pin' + (state.lieuActif === l.id ? ' on' : '') + (visible ? '' : ' dim'), transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
       tabindex: visible ? '0' : '-1', role: 'button', 'aria-pressed': String(state.lieuActif === l.id), 'aria-hidden': visible ? null : 'true',
       'aria-label': `${l.nom}, ${TYPES_LIEUX[l.type].un.toLowerCase()}, ${l.localite}${km}`, 'data-id': l.id,
     },
@@ -251,7 +253,135 @@ function renderCarte() {
     svg.insertBefore(g, pins);
   }
   $('#map').replaceChildren(svg);
+  appliquerVue(svg, [ux, uy, uw, uh]);
   brancherSynchro();
+  brancherZoom();
+}
+
+/* ---------------------------------------------------------------
+   Zoom et déplacement : on modifie le viewBox (traits et textes restent nets).
+   Points et étiquettes gardent à peu près la même taille à l'écran : tailles multipliées par --z (≈ 1 / facteur de zoom).
+   --------------------------------------------------------------- */
+const zoomK = v => cadreCarte()[2] / v[2];
+
+/** Pose le viewBox et recalcule la taille des points et des étiquettes */
+function appliquerVue(svg, v) {
+  vue = v;
+  const k = zoomK(v), z = Math.pow(k, -0.8);   // pas tout à fait 1 / k : points et textes grossissent très peu, pour rester lisibles sur téléphone
+  svg.setAttribute('viewBox', v.map(n => +n.toFixed(2)).join(' '));
+  svg.style.setProperty('--z', z.toFixed(4));
+  svg.classList.toggle('zoome', k > 1.001);
+  svg.querySelectorAll('g.pin, g.moi').forEach(g => g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${z.toFixed(4)})`));
+  svg.querySelectorAll('.ville-dot').forEach(c => c.setAttribute('r', (c.dataset.r * z).toFixed(2)));
+  svg.querySelectorAll('text.ville').forEach(t => {   // l'étiquette reste à la même distance (à l'écran) de son point
+    t.setAttribute('x', (+t.dataset.x + t.dataset.dx * z).toFixed(2)); t.setAttribute('y', (+t.dataset.y + t.dataset.dy * z).toFixed(2));
+  });
+  const rc = document.getElementById('carte-recentrer');
+  if (rc) rc.hidden = k <= 1.001;
+}
+
+/** Garde la vue dans le cadre de départ */
+function bornerVue(v) {
+  const [bx, by, bw, bh] = cadreCarte();
+  const w = Math.min(bw, Math.max(bw / ZOOM_MAX, v[2])), h = w * bh / bw;
+  return [Math.min(bx + bw - w, Math.max(bx, v[0])), Math.min(by + bh - h, Math.max(by, v[1])), w, h];
+}
+
+let animVue = 0;
+const sansAnim = () => document.documentElement.classList.contains('calme') || (typeof REDUCE !== 'undefined' && REDUCE);
+/** Va vers une vue (animation de 200 ms au plus, instantanée si les animations sont coupées) */
+function allerVue(cible, anime) {
+  const svg = $('#map svg.map'); if (!svg) return;
+  cancelAnimationFrame(animVue);
+  cible = bornerVue(cible);
+  if (!anime || sansAnim()) { appliquerVue(svg, cible); return; }
+  const dep = (vue || cadreCarte()).slice(), t0 = performance.now();
+  const pas = t => {
+    const e = Math.min(1, (t - t0) / 200), f = 1 - (1 - e) * (1 - e);
+    appliquerVue($('#map svg.map') || svg, dep.map((n, i) => n + (cible[i] - n) * f));
+    if (e < 1) animVue = requestAnimationFrame(pas);
+  };
+  animVue = requestAnimationFrame(pas);
+}
+
+/** Zoom d'un facteur f autour d'un point de l'écran (cx, cy en pixels) */
+function zoomerAutour(f, cx, cy, anime) {
+  const svg = $('#map svg.map'); if (!svg) return;
+  const r = svg.getBoundingClientRect(), v = vue || cadreCarte();
+  const fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
+  const w = Math.min(cadreCarte()[2], Math.max(cadreCarte()[2] / ZOOM_MAX, v[2] / f)), h = w * v[3] / v[2];
+  allerVue([v[0] + fx * v[2] - fx * w, v[1] + fy * v[3] - fy * h, w, h], anime);
+}
+function deplacerPx(dx, dy) {
+  const svg = $('#map svg.map'); if (!svg) return;
+  const r = svg.getBoundingClientRect(), v = vue || cadreCarte();
+  allerVue([v[0] - dx / r.width * v[2], v[1] - dy / r.height * v[3], v[2], v[3]], false);
+}
+
+let zoomBranche = false;
+function brancherZoom() {
+  if (zoomBranche) return;
+  zoomBranche = true;
+  const carte = $('#map'), boite = carte.parentElement;
+  const centre = () => { const r = $('#map svg.map').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const bouton = (id, label, texte, action) => h('button', { type: 'button', id, class: 'zoom-btn', 'aria-label': label, onclick: action }, texte);
+  const plus = bouton('carte-plus', 'Zoomer sur la carte', '+', () => zoomerAutour(1.6, ...centre(), true));
+  const moins = bouton('carte-moins', 'Dézoomer la carte', '−', () => zoomerAutour(1 / 1.6, ...centre(), true));
+  const recentrer = bouton('carte-recentrer', 'Recentrer la carte', 'Recentrer', () => { allerVue(cadreCarte(), true); plus.focus(); });
+  recentrer.hidden = true;
+  boite.append(h('div', { class: 'zoom-ctrl' }, plus, moins, recentrer));
+
+  // molette : zoom centré sur le pointeur ; aux limites, la page défile normalement
+  carte.addEventListener('wheel', ev => {
+    let d = ev.deltaY; if (ev.deltaMode === 1) d *= 16; else if (ev.deltaMode === 2) d *= 400;
+    if (!d) return;
+    const f = Math.exp(-d * 0.0018), k = zoomK(vue || cadreCarte());
+    if ((f < 1 && k <= 1.001) || (f > 1 && k >= ZOOM_MAX - 0.001)) return;
+    ev.preventDefault();
+    zoomerAutour(f, ev.clientX, ev.clientY, false);
+  }, { passive: false });
+
+  // glisser (souris, un doigt si zoomé) et pincement (deux doigts)
+  const doigts = new Map();
+  let glisse = null, ecart = 0, aBouge = false;
+  const pince = () => { const [a, b] = [...doigts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  carte.addEventListener('pointerdown', ev => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    cancelAnimationFrame(animVue);
+    doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (doigts.size === 1) { aBouge = false; glisse = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, actif: false }; }
+    else if (doigts.size === 2) { glisse = null; aBouge = true; ecart = pince().d; }
+  });
+  carte.addEventListener('pointermove', ev => {
+    const p = doigts.get(ev.pointerId); if (!p) return;
+    const ox = p.x, oy = p.y; p.x = ev.clientX; p.y = ev.clientY;
+    if (doigts.size === 2) {
+      const n = pince(), prec = ecart; ecart = n.d;
+      const milieuAvant = { x: n.x - (ev.clientX - ox) / 2, y: n.y - (ev.clientY - oy) / 2 };
+      deplacerPx(n.x - milieuAvant.x, n.y - milieuAvant.y);
+      zoomerAutour(n.d / prec, n.x, n.y, false);
+      return;
+    }
+    if (!glisse || glisse.id !== ev.pointerId) return;
+    if (!glisse.actif) {
+      if (Math.hypot(ev.clientX - glisse.x0, ev.clientY - glisse.y0) < 5 || zoomK(vue || cadreCarte()) <= 1.001) return;   // simple clic, ou pas de zoom
+      glisse.actif = true; aBouge = true;
+      try { carte.setPointerCapture(ev.pointerId); } catch (e) { /* pointeur déjà relâché */ }
+      deplacerPx(ev.clientX - glisse.x0, ev.clientY - glisse.y0);
+      return;
+    }
+    deplacerPx(ev.clientX - ox, ev.clientY - oy);
+  });
+  const fin = ev => { doigts.delete(ev.pointerId); if (glisse && glisse.id === ev.pointerId) glisse = null; if (doigts.size < 2) ecart = 0; };
+  ['pointerup', 'pointercancel'].forEach(n => carte.addEventListener(n, fin));
+  // un glissement ou un pincement ne doit pas ouvrir un lieu
+  carte.addEventListener('click', ev => { if (aBouge) { ev.stopPropagation(); ev.preventDefault(); aBouge = false; } }, true);
+  // au clavier, un point hors de la vue est ramené au centre
+  carte.addEventListener('focusin', ev => {
+    const g = ev.target.closest && ev.target.closest('.pin'); if (!g || !vue) return;
+    const x = +g.dataset.x, y = +g.dataset.y, [vx, vy, vw, vh] = vue;
+    if (x < vx + 10 || x > vx + vw - 10 || y < vy + 10 || y > vy + vh - 10) allerVue([x - vw / 2, y - vh / 2, vw, vh], false);
+  });
 }
 let carteVue = false;
 
