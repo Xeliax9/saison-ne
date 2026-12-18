@@ -73,7 +73,7 @@ function brancherCommune() {
     state.commune = nom; state.communeNote = note || null; state.communeErreur = erreur || null; state.position = null;
     champ.setAttribute('aria-invalid', String(!!erreur));
     if (pareil && !erreur) return;
-    state.lieuActif = null;
+    state.lieuActif = null; lieuxTous = false;
     lsSet('saison-ne.commune', nom);
     renderCarte(); renderListeLieux();
   };
@@ -127,7 +127,7 @@ function brancherPosition(champ, majBouton) {
       finir();
       const lat = pos.coords.latitude, lon = pos.coords.longitude, proche = localiteProche(lat, lon);
       state.position = { nom: 'votre position', lat, lon, ici: true };
-      state.commune = null; state.communeErreur = null; state.lieuActif = null;
+      state.commune = null; state.communeErreur = null; state.lieuActif = null; lieuxTous = false;
       state.communeNote = proche.km > 25 ? 'vous semblez être hors du canton' : 'près de ' + proche.nom;
       lsSet('saison-ne.commune', null);
       champ.value = ''; champ.setAttribute('aria-invalid', 'false'); majBouton();
@@ -269,13 +269,17 @@ function brancherSynchro() {
 /** Les épingles ne « tombent » plus (animation retirée pour un site plus calme) */
 function tomberEpingles() {}
 
+/** Nombre de lieux montrés au départ ; le bouton « Voir les autres » montre le reste */
+const LIEUX_DEPART = 8;
+let lieuxTous = false;
+
 function choisirLieu(id, depuisCarte) {
   state.lieuActif = state.lieuActif === id && !depuisCarte ? null : id;
   renderCarte(); renderListeLieux();
-  if (depuisCarte) {
-    const li = document.getElementById('lieu-' + id);
-    if (li) { li.scrollIntoView({ block: 'nearest', behavior: REDUCE ? 'auto' : 'smooth' }); li.querySelector('h3 button')?.focus({ preventScroll: true }); }
-  }
+  const li = document.getElementById('lieu-' + id);
+  if (!li) return;
+  if (depuisCarte) li.scrollIntoView({ block: 'center', behavior: REDUCE ? 'auto' : 'smooth' });
+  li.querySelector('.place-tete')?.focus({ preventScroll: true });   // la liste est redessinée : on rend le focus à la ligne
 }
 
 function badgeJour(l) {
@@ -305,7 +309,7 @@ function renderChipsLieux() {
 function filtrerLieux(id, garderFocus) {
   // un message d'erreur de position ne reste pas affiché ; celui d'une commune inconnue, si (le champ est encore faux)
   if ($('#commune').getAttribute('aria-invalid') !== 'true') state.communeErreur = null;
-  state.typeLieu = id; state.lieuActif = null;
+  state.typeLieu = id; state.lieuActif = null; lieuxTous = false;
   renderChipsLieux(); renderCarte(); renderListeLieux();
   // les boutons sont recréés : on remet le focus sur le même filtre pour ne pas perdre la place au clavier
   if (garderFocus) $(`#place-chips [data-type="${id}"]`)?.focus();
@@ -324,23 +328,43 @@ function renderListeLieux() {
     majStatutLieux(0);
     return;
   }
-  $('#place-list').replaceChildren(...lieux.map(l => {
-    const t = TYPES_LIEUX[l.type];
+  // source la plus fréquente : affichée une seule fois sous la liste ; une source différente reste dans le détail du lieu
+  const sources = {};
+  lieux.forEach(l => { const so = l.source || SOURCE_LIEUX; sources[so] = (sources[so] || 0) + 1; });
+  const sourceCommune = Object.keys(sources).sort((a, b) => sources[b] - sources[a])[0];
+  let nbMontres = lieuxTous || lieux.length <= LIEUX_DEPART + 2 ? lieux.length : LIEUX_DEPART;
+  nbMontres = Math.max(nbMontres, lieux.findIndex(l => l.id === state.lieuActif) + 1);   // un lieu choisi sur la carte doit être dans la liste
+  const lignes = lieux.slice(0, nbMontres).map(l => {
+    const t = TYPES_LIEUX[l.type], ouvert = state.lieuActif === l.id, idDetail = 'detail-' + l.id;
     const itin = l.adresse ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(l.nom + ', ' + l.adresse) : null;
-    return h('li', { class: 'place' + (state.lieuActif === l.id ? ' on' : ''), id: 'lieu-' + l.id },
-      h('h3', null, l.lat ? h('button', { type: 'button', 'aria-pressed': String(state.lieuActif === l.id), onclick: () => choisirLieu(l.id, false) },
-        l.nom, h('span', { class: 'visually-hidden' }, ', montrer sur la carte')) : l.nom),
-      h('div', { class: 'where' }, h('span', { class: 'type', style: `--c:${t.c}` }, h('i'), t.un), h('span', null, l.localite), l.km !== null && l.km !== undefined
-        ? h('span', { class: 'dist' }, 'à ' + kmTexte(l.km), h('span', { class: 'visually-hidden' }, ' à vol d’oiseau'), h('span', { class: 'temps' }, ' · ' + tempsTexte(l.km)))
-        : null, badgeJour(l)),
-      l.horaires ? h('p', null, l.horaires) : null,
-      l.produits ? h('p', { style: 'color:var(--ink-soft)' }, l.produits) : null,
-      h('div', { class: 'links' },
-        itin ? h('a', { class: 'action principale', href: itin, target: '_blank', rel: 'noopener', 'aria-label': `Itinéraire vers ${l.nom} (Google Maps, nouvel onglet)` }, 'Itinéraire') : null,
-        l.site ? h('a', { class: 'action', href: l.site, target: '_blank', rel: 'noopener', 'aria-label': `Site web de ${l.nom} (nouvel onglet)` }, 'Site web') : null,
-        l.tel ? h('a', { class: 'action', href: lienTel(l.tel), 'aria-label': `Appeler ${l.nom} au ${l.tel}` }, 'Tél. ' + l.tel) : null,
-      ),
-      h('p', { class: 'src' }, l.source || SOURCE_LIEUX));
-  }));
+    const so = l.source || SOURCE_LIEUX;
+    const badge = badgeJour(l);
+    return h('li', { class: 'place' + (ouvert ? ' on' : ''), id: 'lieu-' + l.id },
+      h('h3', null, h('button', { type: 'button', class: 'place-tete', 'aria-expanded': String(ouvert), 'aria-controls': idDetail, onclick: () => choisirLieu(l.id, false) },
+        h('span', { class: 'point', style: `--c:${t.c}`, 'aria-hidden': 'true' }),
+        h('span', { class: 'tete-texte' },
+          h('span', { class: 'nom' }, l.nom),
+          h('span', { class: 'sous' }, t.un, ' · ' + l.localite,
+            l.km !== null && l.km !== undefined ? h('span', { class: 'dist' }, ' · ' + kmTexte(l.km), h('span', { class: 'visually-hidden' }, ' à vol d’oiseau')) : null)),
+        badge, h('span', { class: 'chevron', 'aria-hidden': 'true' }))),
+      h('div', { class: 'place-detail', id: idDetail, role: 'region', 'aria-label': 'Détails de ' + l.nom, hidden: !ouvert },
+        l.km !== null && l.km !== undefined ? h('p', { class: 'temps' }, 'À vol d’oiseau : ' + kmTexte(l.km) + ', ' + tempsTexte(l.km) + '.') : null,
+        l.adresse ? h('p', null, l.adresse) : null,
+        l.horaires ? h('p', null, l.horaires) : null,
+        l.produits ? h('p', { style: 'color:var(--ink-soft)' }, l.produits) : null,
+        h('div', { class: 'links' },
+          itin ? h('a', { class: 'action principale', href: itin, target: '_blank', rel: 'noopener', 'aria-label': `Itinéraire vers ${l.nom} (Google Maps, nouvel onglet)` }, 'Itinéraire') : null,
+          l.site ? h('a', { class: 'action', href: l.site, target: '_blank', rel: 'noopener', 'aria-label': `Site web de ${l.nom} (nouvel onglet)` }, 'Site web') : null,
+          l.tel ? h('a', { class: 'action', href: lienTel(l.tel), 'aria-label': `Appeler ${l.nom} au ${l.tel}` }, 'Tél. ' + l.tel) : null),
+        so !== sourceCommune ? h('p', { class: 'src' }, so) : null));
+  });
+  if (nbMontres < lieux.length) {
+    const reste = lieux.length - nbMontres;
+    lignes.push(h('li', { class: 'place-plus' }, h('button', { type: 'button', class: 'chip', onclick: () => {
+      lieuxTous = true; renderListeLieux(); document.getElementById('lieu-' + lieux[nbMontres].id)?.querySelector('.place-tete')?.focus({ preventScroll: true });
+    } }, `Voir les ${reste} autre${reste > 1 ? 's' : ''} lieu${reste > 1 ? 'x' : ''}`)));
+  }
+  lignes.push(h('li', { class: 'place-source' }, h('p', { class: 'src' }, sourceCommune)));
+  $('#place-list').replaceChildren(...lignes);
   majStatutLieux(lieux.length);
 }
