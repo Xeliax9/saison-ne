@@ -679,7 +679,10 @@ html.calme *, html.calme *::before, html.calme *::after { transition-duration: .
 /* Galerie de la fiche : plusieurs photos qui défilent (doigt, flèches ou points) */
 .galerie .piste { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .galerie .piste::-webkit-scrollbar { display: none; }
-.galerie .piste img { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.ill.photo.galerie { background-color: var(--fond); background-size: cover; background-position: center; }
+.galerie .piste img { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; opacity: 0; transition: opacity .15s ease-out; }
+.galerie .piste img.pret { opacity: 1; }
+.galerie .piste img.deja, html.calme .galerie .piste img { transition: none; }
 .gal-fleche { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; top: 50%; z-index: 3; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: var(--paper); transition: background .15s; }
 .gal-fleche.prec { left: 14px; }
 .gal-fleche.suiv { right: 14px; }

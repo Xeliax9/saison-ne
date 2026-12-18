@@ -146,7 +146,7 @@ function renderVedettes(anime) {
   }
   const remplir = () => {
     box.replaceChildren(...choix.map((p, k) => {
-      const b = h('button', { type: 'button', class: 'vedette v' + k, 'aria-label': 'Voir la fiche : ' + p.nom, style: `--fond:${ILLUS.nuance(p.c, 0.55)}`, onclick: ev => ouvrirFiche(p.id, ev.currentTarget) },
+      const b = h('button', { type: 'button', class: 'vedette v' + k, 'data-id': p.id, 'aria-label': 'Voir la fiche : ' + p.nom, style: `--fond:${ILLUS.nuance(p.c, 0.55)}`, onclick: ev => ouvrirFiche(p.id, ev.currentTarget) },
         illu(p), h('span', { class: 'vedette-nom' }, p.nom));
       return b;
     }));

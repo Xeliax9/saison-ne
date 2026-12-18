@@ -23,7 +23,11 @@ let galerieAller = null;
 function galerieFiche(p, photos, credit) {
   const piste = h('div', { class: 'piste' }, photos.map((ph, k) =>
     h('img', { src: ph.src, alt: k ? `${p.nom}, photo ${k + 1}` : '', decoding: 'async', draggable: 'false',
-      style: ph.cadrage ? 'object-position:' + ph.cadrage : null })));
+      fetchpriority: k ? 'low' : 'high',
+      style: ph.cadrage ? 'object-position:' + ph.cadrage : null,
+      onload: ev => ev.currentTarget.classList.add('pret') })));
+  // Photo déjà en cache (préchargée) : visible tout de suite, sans fondu
+  piste.querySelectorAll('img').forEach(im => { if (im.complete && im.naturalWidth) im.classList.add('pret', 'deja'); });
   const points = photos.map((_, k) => h('button', {
     type: 'button', class: k ? null : 'actif', 'aria-current': k ? null : 'true',
     'aria-label': `Photo ${k + 1} sur ${photos.length}`, onclick: () => aller(k),
@@ -46,10 +50,22 @@ function galerieFiche(p, photos, credit) {
   }, { passive: true });
   const fleche = (sens, d) => h('button', { type: 'button', class: 'gal-fleche ' + sens, 'aria-label': sens === 'prec' ? 'Photo précédente' : 'Photo suivante', onclick: () => aller(i + (sens === 'prec' ? -1 : 1)) },
     s('svg', { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, s('path', { d })));
-  return [h('span', { class: 'ill ill-fiche photo galerie' }, piste),
+  return [h('span', { class: 'ill ill-fiche photo galerie', style: `background-image:url(photos/petites/${p.id}.jpg)` }, piste),
     fleche('prec', 'M15 6l-6 6 6 6'), fleche('suiv', 'M9 6l6 6-6 6'),
     h('div', { class: 'gal-points' }, points)];
 }
+
+/** Préchargement : au survol ou au focus d'un produit, on récupère sa photo principale (une fois) */
+const photoPrechargee = new Set();
+function precharger(ev) {
+  const el = ev.target.closest && ev.target.closest('[data-id]');
+  const id = el && el.dataset.id;
+  if (!id || photoPrechargee.has(id) || !P[id] || typeof PHOTOS === 'undefined' || !PHOTOS.has(id)) return;
+  photoPrechargee.add(id);
+  new Image().src = 'photos/' + id + '.jpg';
+}
+document.addEventListener('pointerover', precharger, { passive: true });
+document.addEventListener('focusin', precharger);
 
 function ouvrirFiche(id, origine) {
   const p = P[id]; if (!p) return;
