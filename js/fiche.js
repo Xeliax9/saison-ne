@@ -50,7 +50,7 @@ function galerieFiche(p, photos, credit) {
   }, { passive: true });
   const fleche = (sens, d) => h('button', { type: 'button', class: 'gal-fleche ' + sens, 'aria-label': sens === 'prec' ? 'Photo précédente' : 'Photo suivante', onclick: () => aller(i + (sens === 'prec' ? -1 : 1)) },
     s('svg', { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, s('path', { d })));
-  return [h('span', { class: 'ill ill-fiche photo galerie', style: `background-image:url(photos/petites/${p.id}.jpg)` }, piste),
+  return [h('span', { class: 'ill ill-fiche photo galerie', style: `--vignette:url("${new URL('photos/petites/' + p.id + '.jpg', document.baseURI).href}")` }, piste),
     fleche('prec', 'M15 6l-6 6 6 6'), fleche('suiv', 'M9 6l6 6-6 6'),
     h('div', { class: 'gal-points' }, points)];
 }

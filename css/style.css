@@ -698,7 +698,9 @@ html.calme *, html.calme *::before, html.calme *::after { transition-duration: .
 /* Galerie de la fiche : plusieurs photos qui défilent (doigt, flèches ou points) */
 .galerie .piste { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .galerie .piste::-webkit-scrollbar { display: none; }
-.ill.photo.galerie { background-color: var(--fond); background-size: cover; background-position: center; }
+.ill.photo.galerie { background-color: var(--fond); isolation: isolate; }
+/* Vignette floue pendant le chargement : agrandie, elle paraissait pixellisée */
+.ill.photo.galerie::before { content: ''; position: absolute; inset: -24px; z-index: -1; background: var(--vignette) center / cover no-repeat; filter: blur(14px); }
 .galerie .piste img { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; opacity: 0; transition: opacity .15s ease-out; }
 .galerie .piste img.pret { opacity: 1; }
 .galerie .piste img.deja, html.calme .galerie .piste img { transition: none; }
